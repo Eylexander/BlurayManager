@@ -12,12 +12,11 @@ import { SimplifiedStatistics } from "@/types/statistics";
 import BlurayCard from "@/components/bluray/BlurayCard";
 import BlurayListItem from "@/components/bluray/BlurayListItem";
 import StatsCard from "@/components/common/StatsCard";
-import SortDropdown from "@/components/common/SortDropdown";
+import SortDropdown, { type SortOption } from "@/components/common/SortDropdown";
 import { BlurayCardSkeleton, BlurayRowSkeleton, Skeleton } from "@/components/common";
 import { getTitle } from "@/lib/bluray-utils";
-import useRouteProtection, { ROUTES } from "@/hooks/useRouteProtection";
+import useRouteProtection from "@/hooks/useRouteProtection";
 
-type SortOption = "recent" | "name" | "release_date" | "rating";
 
 const GRID_CLASSES =
   "w-full grid grid-cols-1 vsm:grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6 3xl:grid-cols-7 4xl:grid-cols-8 auto-rows-max gap-4 sm:gap-6 sm:p-4 md:p-2";

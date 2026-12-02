@@ -7,21 +7,19 @@ import (
 )
 
 func (api *API) GetStatistics(c *gin.Context) {
-	stats, err := api.ctrl.GetStatistics(c.Request.Context(), c.GetHeader("Accept-Language"))
+	stats, err := api.ctrl.GetStatistics(c.Request.Context(), requestLang(c))
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		fail(c, http.StatusInternalServerError, err)
 		return
 	}
-
 	c.JSON(http.StatusOK, gin.H{"statistics": stats})
 }
 
 func (api *API) GetSimplifiedStatistics(c *gin.Context) {
 	stats, err := api.ctrl.GetSimplifiedStatistics(c.Request.Context())
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		fail(c, http.StatusInternalServerError, err)
 		return
 	}
-
 	c.JSON(http.StatusOK, gin.H{"statistics": stats})
 }

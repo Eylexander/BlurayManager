@@ -51,41 +51,6 @@ type UpdateUserSettingsRequest struct {
 	JellyfinURL *string `json:"jellyfin_url,omitempty"`
 }
 
-// UserCredentials for login
-type UserCredentials struct {
-	Email    string `json:"email" binding:"required,email"`
-	Password string `json:"password" binding:"required"`
-}
-
-// UserRegistration for registration
-type UserRegistration struct {
-	Username string `json:"username" binding:"required,min=3,max=50"`
-	Email    string `json:"email" binding:"required,email"`
-	Password string `json:"password" binding:"required,min=8"`
-}
-
-// UserResponse is the user data returned to clients (without sensitive info)
-type UserResponse struct {
-	ID        primitive.ObjectID `json:"id"`
-	Username  string             `json:"username"`
-	Email     string             `json:"email"`
-	Role      UserRole           `json:"role"`
-	Settings  UserSettings       `json:"settings"`
-	CreatedAt time.Time          `json:"created_at"`
-}
-
-// ToResponse converts a User to UserResponse
-func (u *User) ToResponse() UserResponse {
-	return UserResponse{
-		ID:        u.ID,
-		Username:  u.Username,
-		Email:     u.Email,
-		Role:      u.Role,
-		Settings:  u.Settings,
-		CreatedAt: u.CreatedAt,
-	}
-}
-
 // PasswordResetToken represents a password reset token
 type PasswordResetToken struct {
 	ID        primitive.ObjectID `bson:"_id,omitempty" json:"id"`

@@ -99,10 +99,16 @@
     "installLoad": "Installation en cours...",
     "installError": "Échec de l'installation. Veuillez réessayer.",
     "installNotice": "Ce compte aura un accès administratif complet.",
-    "passwordTooShort": "Le mot de passe doit contenir au moins 6 caractères",
+    "passwordTooShort": "Le mot de passe doit contenir au moins 8 caractères",
     "installCheck": "Vérification de l'état de l'installation...",
     "showPassword": "Afficher le mot de passe",
-    "hidePassword": "Masquer le mot de passe"
+    "hidePassword": "Masquer le mot de passe",
+    "newPassword": "Nouveau mot de passe",
+    "setNewPassword": "Choisissez un nouveau mot de passe pour votre compte.",
+    "resetPasswordButton": "Réinitialiser le mot de passe",
+    "passwordResetSuccess": "Mot de passe réinitialisé ! Vous pouvez maintenant vous connecter.",
+    "passwordResetError": "Échec de la réinitialisation du mot de passe",
+    "resetLinkMissing": "Ce lien de réinitialisation est incomplet. Demandez-en un nouveau."
   },
   "settings": {
     "title": "Paramètres",
@@ -140,7 +146,7 @@
     "updatePasswordSubtitle": "Changez le mot de passe de votre compte",
     "passwordMismatch": "Les mots de passe ne correspondent pas",
     "allFieldsRequired": "Tous les champs sont requis",
-    "passwordTooShort": "Le mot de passe doit contenir au moins 6 caractères",
+    "passwordTooShort": "Le mot de passe doit contenir au moins 8 caractères",
     "passwordUpdated": "Mot de passe mis à jour avec succès !",
     "passwordUpdateFailed": "Échec de la mise à jour du mot de passe",
     "themeSubtitle": "Choisissez votre thème préféré ou utilisez celui du système",
@@ -169,7 +175,9 @@
     "hoursAgo": "heures",
     "daysAgo": "jours",
     "markedAsReadSuccess": "Toutes les notifications ont été marquées comme lues",
-    "markedAsReadError": "Échec du marquage des notifications comme lues"
+    "markedAsReadError": "Échec du marquage des notifications comme lues",
+    "blurayAddedTitle": "« {title} » a été ajouté à la collection.",
+    "blurayRemovedTitle": "« {title} » a été retiré de la collection."
   },
   "details": {
     "overview": "Synopsis",
@@ -222,7 +230,8 @@
     "noTmdbId": "Impossible d'actualiser : aucun ID TMDB disponible",
     "viewDetails": "Voir les détails",
     "deleteTitle": "Supprimer « {title} » ?",
-    "deleteWarning": "Il sera retiré de la collection. Cette action est irréversible."
+    "deleteWarning": "Il sera retiré de la collection. Cette action est irréversible.",
+    "loadError": "Impossible de charger les détails de l'élément"
   },
   "bluray": {
     "title": "Titre",
@@ -589,5 +598,45 @@
     "col_tags": "Noms d'étiquettes séparés par ; — les étiquettes manquantes sont créées",
     "col_seasons": "numéro:épisodes[:année] séparés par ; — ex. 1:10:2017;2:8",
     "col_totalEpisodes": "Séries uniquement"
+  },
+  "apiErrors": {
+    "invalidId": "ID invalide.",
+    "invalidRequest": "Requête invalide.",
+    "authHeaderRequired": "Vous devez vous connecter.",
+    "invalidAuthHeader": "Vous devez vous connecter.",
+    "invalidToken": "Votre session a expiré. Veuillez vous reconnecter.",
+    "forbidden": "Vous n'avez pas la permission de faire cela.",
+    "tooManyRequests": "Trop de tentatives, veuillez réessayer plus tard.",
+    "tokenFailed": "Impossible d'ouvrir la session, veuillez réessayer.",
+    "identifierRequired": "Saisissez votre email ou nom d'utilisateur.",
+    "invalidCredentials": "Identifiants invalides.",
+    "invalidCurrentPassword": "Le mot de passe actuel est incorrect.",
+    "emailTaken": "Cet email est déjà enregistré.",
+    "usernameTaken": "Ce nom d'utilisateur est déjà pris.",
+    "userNotFound": "Utilisateur introuvable.",
+    "invalidRole": "Rôle invalide.",
+    "lastAdmin": "Le dernier administrateur ne peut pas être supprimé ni rétrogradé.",
+    "adminExists": "Un compte administrateur existe déjà.",
+    "invalidJellyfinUrl": "L'URL Jellyfin doit commencer par http:// ou https://.",
+    "titleRequired": "Le titre est obligatoire.",
+    "duplicateTmdbId": "Ce titre est déjà dans la collection.",
+    "blurayNotFound": "Bluray introuvable.",
+    "searchQueryRequired": "Saisissez un terme à rechercher.",
+    "fileRequired": "Choisissez d'abord un fichier.",
+    "invalidEncoding": "Le fichier doit être encodé en UTF-8.",
+    "tagNameRequired": "Le nom de l'étiquette est obligatoire.",
+    "tagNameTaken": "Une étiquette avec ce nom existe déjà.",
+    "tagNotFound": "Étiquette introuvable.",
+    "emailNotConfigured": "L'envoi d'emails n'est pas configuré sur ce serveur.",
+    "resetEmailFailed": "Échec de l'envoi de l'email de réinitialisation.",
+    "invalidResetToken": "Ce lien de réinitialisation est invalide ou a expiré.",
+    "tmdbParamsRequired": "Le type et les termes de recherche sont requis.",
+    "tmdbInvalidType": "Le type doit être film ou série.",
+    "tmdbInvalidKey": "TMDB a refusé la clé API. Vérifiez TMDB_API_KEY dans la configuration du serveur.",
+    "tmdbFailed": "TMDB est injoignable, veuillez réessayer.",
+    "tmdbNoResults": "Aucun résultat pour cet ID.",
+    "barcodeRequired": "Le code-barres est requis.",
+    "barcodeRateLimited": "Trop de recherches de codes-barres, réessayez dans quelques secondes.",
+    "barcodeLookupFailed": "Le service de recherche de codes-barres a échoué."
   }
 }

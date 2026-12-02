@@ -53,7 +53,7 @@ func TestDenyRole(t *testing.T) {
 		{models.RoleAdmin, http.StatusOK},
 	} {
 		r := gin.New()
-		r.GET("/", func(ctx *gin.Context) { ctx.Set("role", tc.role) }, c.DenyRole(models.RoleGuest), func(ctx *gin.Context) {
+		r.GET("/", func(ctx *gin.Context) { ctx.Set("user", &models.User{Role: tc.role}) }, c.DenyRole(models.RoleGuest), func(ctx *gin.Context) {
 			ctx.Status(http.StatusOK)
 		})
 
@@ -141,5 +141,32 @@ func TestAuthMiddlewareUsesCurrentRole(t *testing.T) {
 	}
 	if got := serve(userStore{err: errors.New("connection refused")}); got != http.StatusInternalServerError {
 		t.Errorf("database outage must not look like a logout: got %d, want 500", got)
+	}
+}
+
+// adminCounter reports a fixed number of admins.
+type adminCounter struct {
+	datastore.Datastore
+	admins int64
+}
+
+func (s adminCounter) CountUsersWithRole(context.Context, models.UserRole) (int64, error) {
+	return s.admins, nil
+}
+
+// Removing the only admin would reopen the public setup route.
+func TestEnsureNotLastAdmin(t *testing.T) {
+	ctx := context.Background()
+	admin := &models.User{Role: models.RoleAdmin}
+	user := &models.User{Role: models.RoleUser}
+
+	if err := controller.NewController(adminCounter{admins: 1}, "x").EnsureNotLastAdmin(ctx, admin); !errors.Is(err, controller.ErrLastAdmin) {
+		t.Errorf("last admin: got %v, want ErrLastAdmin", err)
+	}
+	if err := controller.NewController(adminCounter{admins: 2}, "x").EnsureNotLastAdmin(ctx, admin); err != nil {
+		t.Errorf("one of two admins: got %v", err)
+	}
+	if err := controller.NewController(adminCounter{admins: 1}, "x").EnsureNotLastAdmin(ctx, user); err != nil {
+		t.Errorf("non-admin: got %v", err)
 	}
 }

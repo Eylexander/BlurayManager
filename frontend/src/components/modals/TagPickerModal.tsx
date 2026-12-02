@@ -54,7 +54,7 @@ export default function TagPickerModal({
     if (blurayId) {
       setSaving(true);
       try {
-        await apiClient.updateBlurayTags(blurayId, { title: blurayTitle || '', tags: selected });
+        await apiClient.updateBlurayTags(blurayId, selected);
         toast.success(t('add.tagsUpdated'));
       } catch {
         toast.error(t('add.failedToUpdateTags'));

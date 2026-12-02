@@ -3,7 +3,6 @@ package controller
 import (
 	"errors"
 	"eylexander/bluraymanager/datastore"
-	"eylexander/bluraymanager/i18n"
 	"eylexander/bluraymanager/models"
 	"net/http"
 	"slices"
@@ -15,112 +14,55 @@ import (
 	"go.mongodb.org/mongo-driver/bson/primitive"
 )
 
-// LocaleMiddleware detects language from Accept-Language header and sets i18n in context
-func (c *Controller) LocaleMiddleware() gin.HandlerFunc {
-	return func(ctx *gin.Context) {
-		acceptLang := ctx.GetHeader("Accept-Language")
-		lang := i18n.ParseAcceptLanguage(acceptLang)
-		i18nInstance := i18n.NewModule(lang)
-		ctx.Set("i18n", i18nInstance)
-
-		// Also store in the request context so it can be accessed by controller methods
-		newCtx := i18n.WithI18n(ctx.Request.Context(), i18nInstance)
-		ctx.Request = ctx.Request.WithContext(newCtx)
-
-		ctx.Next()
-	}
-}
-
-// AuthMiddleware validates JWT token and attaches claims to context
+// AuthMiddleware validates the JWT and loads the caller into the context
+// (see CurrentUser). The user is re-read from the database on every request:
+// a token lives for 24h, and a role change or account deletion must apply
+// immediately rather than when the token expires.
 func (c *Controller) AuthMiddleware() gin.HandlerFunc {
 	return func(ctx *gin.Context) {
-		i18n := c.GetI18n(ctx)
 		authHeader := ctx.GetHeader("Authorization")
 		if authHeader == "" {
-			ctx.JSON(http.StatusUnauthorized, gin.H{"error": i18n.T("jwt.authorizationHeaderRequired")})
-			ctx.Abort()
+			Fail(ctx, http.StatusUnauthorized, ErrAuthHeaderRequired)
+			return
+		}
+		tokenString, ok := strings.CutPrefix(authHeader, "Bearer ")
+		if !ok {
+			Fail(ctx, http.StatusUnauthorized, ErrInvalidAuthHeader)
 			return
 		}
 
-		// Extract token from "Bearer <token>" format
-		tokenParts := strings.Split(authHeader, " ")
-		if len(tokenParts) != 2 || tokenParts[0] != "Bearer" {
-			ctx.JSON(http.StatusUnauthorized, gin.H{"error": i18n.T("jwt.invalidAuthorizationHeaderFormat")})
-			ctx.Abort()
-			return
-		}
-
-		tokenString := tokenParts[1]
 		claims, err := c.ValidateToken(tokenString)
 		if err != nil {
-			ctx.JSON(http.StatusUnauthorized, gin.H{"error": i18n.T("jwt.invalid")})
-			ctx.Abort()
+			Fail(ctx, http.StatusUnauthorized, ErrInvalidToken)
 			return
 		}
-
-		// Refresh identity and role from the database: a token lives for 24h,
-		// and a role change or account deletion must apply immediately rather
-		// than when the token expires.
 		userID, err := primitive.ObjectIDFromHex(claims.UserID)
 		if err != nil {
-			ctx.JSON(http.StatusUnauthorized, gin.H{"error": i18n.T("jwt.invalid")})
-			ctx.Abort()
+			Fail(ctx, http.StatusUnauthorized, ErrInvalidToken)
 			return
 		}
 		user, err := c.ds.GetUserByID(ctx.Request.Context(), userID)
 		if errors.Is(err, datastore.ErrUserNotFound) {
-			ctx.JSON(http.StatusUnauthorized, gin.H{"error": i18n.T("jwt.invalid")})
-			ctx.Abort()
+			Fail(ctx, http.StatusUnauthorized, ErrInvalidToken)
 			return
 		}
 		if err != nil {
-			ctx.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
-			ctx.Abort()
+			Fail(ctx, http.StatusInternalServerError, err)
 			return
 		}
-		claims.Username = user.Username
-		claims.Email = user.Email
-		claims.Role = user.Role
 
-		// Attach claims to context
-		ctx.Set("claims", claims)
-		ctx.Set("userID", claims.UserID)
-		ctx.Set("username", claims.Username)
-		ctx.Set("email", claims.Email)
-		ctx.Set("role", claims.Role)
-
+		ctx.Set("user", user)
 		ctx.Next()
 	}
 }
 
-// RequireRole checks if user has the required role
+// RequireRole only lets callers with one of the given roles through.
 func (c *Controller) RequireRole(allowedRoles ...models.UserRole) gin.HandlerFunc {
 	return func(ctx *gin.Context) {
-		i18n := c.GetI18n(ctx)
-		claimsInterface, exists := ctx.Get("claims")
-		if !exists {
-			ctx.JSON(http.StatusUnauthorized, gin.H{"error": i18n.T("jwt.unauthorized")})
-			ctx.Abort()
+		if !slices.Contains(allowedRoles, CurrentUser(ctx).Role) {
+			Fail(ctx, http.StatusForbidden, ErrForbidden)
 			return
 		}
-
-		claims := claimsInterface.(*Claims)
-
-		// Check if user role is in allowed roles
-		allowed := false
-		for _, role := range allowedRoles {
-			if claims.Role == role {
-				allowed = true
-				break
-			}
-		}
-
-		if !allowed {
-			ctx.JSON(http.StatusForbidden, gin.H{"error": i18n.T("jwt.insufficientPermissions")})
-			ctx.Abort()
-			return
-		}
-
 		ctx.Next()
 	}
 }
@@ -130,10 +72,8 @@ func (c *Controller) RequireRole(allowedRoles ...models.UserRole) gin.HandlerFun
 // everyone else out of guest access.
 func (c *Controller) DenyRole(deniedRoles ...models.UserRole) gin.HandlerFunc {
 	return func(ctx *gin.Context) {
-		role, _ := ctx.Get("role")
-		if slices.Contains(deniedRoles, role.(models.UserRole)) {
-			ctx.JSON(http.StatusForbidden, gin.H{"error": c.GetI18n(ctx).T("jwt.insufficientPermissions")})
-			ctx.Abort()
+		if slices.Contains(deniedRoles, CurrentUser(ctx).Role) {
+			Fail(ctx, http.StatusForbidden, ErrForbidden)
 			return
 		}
 		ctx.Next()
@@ -234,8 +174,7 @@ func (rl *RateLimiter) Size() int {
 func (c *Controller) RateLimit(rl *RateLimiter) gin.HandlerFunc {
 	return func(ctx *gin.Context) {
 		if !rl.Allow(ctx.ClientIP(), time.Now()) {
-			ctx.JSON(http.StatusTooManyRequests, gin.H{"error": c.GetI18n(ctx).T("api.tooManyRequests")})
-			ctx.Abort()
+			Fail(ctx, http.StatusTooManyRequests, ErrTooManyRequests)
 			return
 		}
 		ctx.Next()

@@ -7,7 +7,6 @@ import { useAuthStore } from "@/store/authStore";
 import { apiClient, getApiError } from "@/lib/api-client";
 import toast from "react-hot-toast";
 import { Sun, Moon, Monitor, Globe, User, Lock, Check, Settings, Play } from "lucide-react";
-import Cookies from "js-cookie";
 import { useRouter, usePathname } from "next/navigation";
 import useRouteProtection from "@/hooks/useRouteProtection";
 import { Button, Input, PageHeader } from "@/components/common";
@@ -140,7 +139,7 @@ export default function SettingsPage() {
       setTimeout(() => {
         router.refresh();
       }, 500);
-    } catch (error) {
+    } catch {
       toast.error(t("settings.saveFailed"));
     } finally {
       setLoading(false);
@@ -161,24 +160,15 @@ export default function SettingsPage() {
     setUsernameLoading(true);
 
     try {
-      const response = await apiClient.updateUsername(newUsername);
-
-      if (response.success !== true) {
-        throw new Error(t("settings.usernameUpdateFailed"));
-      }
-
-      // Update user in store
+      await apiClient.updateUsername(newUsername);
       if (user) {
-        updateUser({
-          ...user,
-          username: newUsername,
-        });
+        updateUser({ ...user, username: newUsername });
       }
 
       toast.success(t("settings.usernameUpdated"));
     } catch (error) {
       toast.error(
-        getApiError(error, t("settings.usernameUpdateFailed")),
+        getApiError(error, t, "settings.usernameUpdateFailed"),
       );
     } finally {
       setUsernameLoading(false);
@@ -191,7 +181,7 @@ export default function SettingsPage() {
       return;
     }
 
-    if (newPassword.length < 6) {
+    if (newPassword.length < 8) {
       toast.error(t("settings.passwordTooShort"));
       return;
     }
@@ -214,7 +204,7 @@ export default function SettingsPage() {
       toast.success(t("settings.passwordUpdated"));
     } catch (error) {
       toast.error(
-        getApiError(error, t("settings.passwordUpdateFailed")),
+        getApiError(error, t, "settings.passwordUpdateFailed"),
       );
     } finally {
       setPasswordLoading(false);
@@ -235,7 +225,7 @@ export default function SettingsPage() {
 
       toast.success(t("settings.jellyfinSaved"));
     } catch (error) {
-      toast.error(getApiError(error, t("settings.jellyfinSaveFailed")));
+      toast.error(getApiError(error, t, "settings.jellyfinSaveFailed"));
     } finally {
       setJellyfinLoading(false);
     }

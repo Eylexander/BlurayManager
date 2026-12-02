@@ -23,7 +23,7 @@ type Datastore interface {
 	UpdateUser(ctx context.Context, user *models.User) error
 	DeleteUser(ctx context.Context, id primitive.ObjectID) error
 	ListUsers(ctx context.Context, skip, limit int) ([]*models.User, error)
-	HasUserWithRole(ctx context.Context, role models.UserRole) (bool, error)
+	CountUsersWithRole(ctx context.Context, role models.UserRole) (int64, error)
 	EnsureGuestUser(ctx context.Context) (bool, error)
 
 	// Bluray operations
@@ -51,14 +51,13 @@ type Datastore interface {
 	// Notification operations
 	CreateNotification(ctx context.Context, notification *models.Notification) error
 	GetUserNotifications(ctx context.Context, userID primitive.ObjectID, limit int) ([]*models.Notification, error)
-	MarkNotificationAsRead(ctx context.Context, notificationID primitive.ObjectID) error
+	MarkNotificationAsRead(ctx context.Context, userID, notificationID primitive.ObjectID) error
 	MarkAllNotificationsAsRead(ctx context.Context, userID primitive.ObjectID) error
 
 	// Password reset operations
-	CreatePasswordResetToken(userID, token string, expiresAt time.Time) error
-	VerifyPasswordResetToken(token string) (string, error)
-	DeletePasswordResetToken(token string) error
-	UpdateUserPassword(userID, newPassword string) error
+	CreatePasswordResetToken(ctx context.Context, userID, token string, expiresAt time.Time) error
+	VerifyPasswordResetToken(ctx context.Context, token string) (string, error)
+	DeletePasswordResetToken(ctx context.Context, token string) error
 
 	// Close connection
 	Close(ctx context.Context) error

@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuthStore } from '@/store/authStore';
 
-export type UserRole = 'admin' | 'moderator' | 'user' | 'guest';
+import type { UserRole } from '@/types/auth';
 
 interface RouteConfig {
   allowedRoles: UserRole[];
@@ -16,6 +16,7 @@ export const ROUTES = {
     LOGIN: '/auth/login',
     REGISTER: '/auth/register',
     FORGOT_PASSWORD: '/auth/forgot-password',
+    RESET_PASSWORD: '/auth/reset-password',
     INSTALL: '/auth/install',
   },
   DASHBOARD: {
@@ -42,6 +43,7 @@ const ROUTE_CONFIGS: Record<string, RouteConfig> = {
   [ROUTES.AUTH.LOGIN]: { allowedRoles: ['admin', 'moderator', 'user', 'guest'] },
   [ROUTES.AUTH.REGISTER]: { allowedRoles: ['admin', 'moderator', 'user', 'guest'] },
   [ROUTES.AUTH.FORGOT_PASSWORD]: { allowedRoles: ['admin', 'moderator', 'user', 'guest'] },
+  [ROUTES.AUTH.RESET_PASSWORD]: { allowedRoles: ['admin', 'moderator', 'user', 'guest'] },
   [ROUTES.AUTH.INSTALL]: { allowedRoles: ['admin', 'moderator', 'user', 'guest'] },
 
   // Dashboard (all authenticated users)
@@ -66,9 +68,6 @@ const ROUTE_CONFIGS: Record<string, RouteConfig> = {
 
   // Users management - Admin only
   [ROUTES.DASHBOARD.USERS]: { allowedRoles: ['admin'] },
-
-  // Details page - All authenticated users
-  [ROUTES.DASHBOARD.BLURAYS.DETAIL]: { allowedRoles: ['admin', 'moderator', 'user', 'guest'] },
 };
 
 export function useRouteProtection(pathname: string, isPublicPage: boolean = false) {
@@ -89,32 +88,9 @@ export function useRouteProtection(pathname: string, isPublicPage: boolean = fal
         return;
       }
 
-      // Find matching route config
-      let config: RouteConfig | null = null;
-      
-      // Try exact match first
-      if (ROUTE_CONFIGS[pathname]) {
-        config = ROUTE_CONFIGS[pathname];
-      } else {
-        // Try pattern matching for dynamic routes
-        for (const [pattern, patternConfig] of Object.entries(ROUTE_CONFIGS)) {
-          if (pattern.includes('[') && pattern.includes(']')) {
-            // Convert pattern to regex
-            const regexPattern = pattern
-              .replace(/\[.*?\]/g, '[^/]+')
-              .replace(/\//g, '\\/')
-              .replace(/\[/g, '(')
-              .replace(/\]/g, ')');
-            
-            if (new RegExp(`^${regexPattern}$`).test(pathname)) {
-              config = patternConfig;
-              break;
-            }
-          }
-        }
-      }
-
-      // If no config found, allow access (public page)
+      // Pages without a config (e.g. bluray details) are open to every
+      // signed-in role; the dashboard layout already requires a session.
+      const config = ROUTE_CONFIGS[pathname];
       if (!config) {
         return;
       }
@@ -126,7 +102,7 @@ export function useRouteProtection(pathname: string, isPublicPage: boolean = fal
       }
 
       // Check role permissions
-      const userRole = (user?.role as UserRole) || 'guest';
+      const userRole = user?.role || 'guest';
       if (!config.allowedRoles.includes(userRole)) {
         router.replace(config.redirectTo || '/dashboard');
         return;

@@ -14,16 +14,15 @@ import {
   Calendar,
   Clock,
   Star,
-  Users,
   List,
 } from "lucide-react";
 import { TMDBDetails } from "@/types/tmdb";
+import type { MediaType } from "@/types/bluray";
 import { Button, Skeleton } from "@/components/common";
 import SeasonGrid from "@/components/bluray/SeasonGrid";
 import { buildBlurayFromTMDB, extractYear } from "@/lib/tmdb-utils";
 import { getTitle } from "@/lib/bluray-utils";
 
-type MediaType = "movie" | "series";
 
 export default function AddResultsPage() {
   const t = useTranslations();
@@ -122,7 +121,7 @@ export default function AddResultsPage() {
       router.push(ROUTES.DASHBOARD.HOME);
     } catch (error) {
       toast.error(
-        getApiError(error, t("add.failedToAddToCollection")),
+        getApiError(error, t, "add.failedToAddToCollection"),
       );
     } finally {
       setSubmitting(false);

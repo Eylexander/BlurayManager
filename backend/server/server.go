@@ -50,7 +50,6 @@ func NewServer(ds datastore.Datastore, cfg Config) *Server {
 	router.Use(controller.SecurityHeaders())
 	router.Use(ctrl.CORSMiddleware(cfg.AllowedOrigins))
 	router.Use(controller.MaxBodySize(maxBodyBytes))
-	router.Use(ctrl.LocaleMiddleware())
 
 	s := &Server{
 		router:               router,

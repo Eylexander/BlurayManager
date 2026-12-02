@@ -31,7 +31,7 @@ export default function InstallPage() {
         } else {
           setLoading(false);
         }
-      } catch (err) {
+      } catch {
         toast.error(t("auth.installError"));
         setLoading(false);
       }
@@ -48,7 +48,7 @@ export default function InstallPage() {
       return;
     }
 
-    if (formData.password.length < 6) {
+    if (formData.password.length < 8) {
       toast.error(t("auth.passwordTooShort"));
       return;
     }
@@ -126,7 +126,7 @@ export default function InstallPage() {
           disabled={loading}
           placeholder={t("auth.password")}
           required
-          minLength={6}
+          minLength={8}
         />
 
         <Input
@@ -139,7 +139,7 @@ export default function InstallPage() {
           disabled={loading}
           placeholder={t("auth.confirmPassword")}
           required
-          minLength={6}
+          minLength={8}
         />
 
         <Button type="submit" size="lg" fullWidth loading={loading} loadingText={t("auth.installLoad")}>

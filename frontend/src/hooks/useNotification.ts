@@ -6,8 +6,9 @@ import { useNotificationStore } from '@/store/notificationStore';
 
 export interface Notification {
   id: string;
-  message: string;
-  type: string;
+  type: 'bluray_added' | 'bluray_removed';
+  title?: string;
+  message?: string; // pre-translated text of notifications created before `title`
   read: boolean;
   created_at: string;
   bluray_id?: string;
@@ -16,7 +17,6 @@ export interface Notification {
 export function useNotifications() {
   const t = useTranslations();
   const [notifications, setNotifications] = useState<Notification[]>([]);
-  const [loading, setLoading] = useState(false);
   const { shouldRefresh, resetRefresh } = useNotificationStore();
 
   const fetchNotifications = useCallback(async () => {
@@ -44,10 +44,15 @@ export function useNotifications() {
       await apiClient.markAllNotificationsAsRead();
       setNotifications(prev => prev.map(n => ({ ...n, read: true })));
       toast.success(t('notifications.markedAsReadSuccess'));
-    } catch (error) {
+    } catch {
       toast.error(t('notifications.markedAsReadError'));
     }
   };
+
+  const describe = (n: Notification) =>
+    n.title
+      ? t(n.type === 'bluray_added' ? 'notifications.blurayAddedTitle' : 'notifications.blurayRemovedTitle', { title: n.title })
+      : n.message ?? '';
 
   const formatTime = (dateString: string) => {
     const date = new Date(dateString);
@@ -85,10 +90,10 @@ export function useNotifications() {
   return {
     notifications,
     unreadCount,
-    loading,
     markAsRead,
     markAllAsRead,
     refresh: fetchNotifications,
     formatTime,
+    describe,
   };
 }

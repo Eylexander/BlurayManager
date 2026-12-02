@@ -41,17 +41,17 @@ func TestFetchTMDBRedactsAPIKey(t *testing.T) {
 
 func TestTMDBFailureInvalidKeyMessage(t *testing.T) {
 	gin.SetMode(gin.TestMode)
-	a := api.NewAPI(controller.NewController(nil, "x"))
 	w := httptest.NewRecorder()
 	c, _ := gin.CreateTestContext(w)
 	c.Request = httptest.NewRequest(http.MethodGet, "/api/v1/tmdb/search", nil)
 
-	a.TMDBFailure(c, "tmdb.failedToSearch", &api.TMDBStatusError{Status: http.StatusUnauthorized})
+	api.TMDBFailure(c, &api.TMDBStatusError{Status: http.StatusUnauthorized})
 
 	if w.Code != http.StatusBadGateway {
 		t.Errorf("status = %d, want 502", w.Code)
 	}
-	if !strings.Contains(w.Body.String(), "TMDB_API_KEY") {
-		t.Errorf("a rejected key should explain how to fix it, got %s", w.Body.String())
+	// The code lets the frontend show a translated "check TMDB_API_KEY" message.
+	if !strings.Contains(w.Body.String(), `"code":"`+controller.ErrTMDBInvalidKey.Code+`"`) {
+		t.Errorf("a rejected key should carry its own code, got %s", w.Body.String())
 	}
 }

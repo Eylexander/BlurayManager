@@ -3,35 +3,31 @@ package api
 import (
 	"errors"
 	"eylexander/bluraymanager/controller"
+	"log"
 	"net/http"
 
 	"github.com/gin-gonic/gin"
 )
 
-// LookupBarcode handles barcode lookup requests
+// LookupBarcode returns the retail products matching an EAN/UPC barcode.
 func (api *API) LookupBarcode(c *gin.Context) {
 	barcode := c.Param("barcode")
-
 	if barcode == "" {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "Barcode is required"})
+		fail(c, http.StatusBadRequest, controller.ErrBarcodeRequired)
 		return
 	}
 
-	// Call controller to perform the lookup
 	items, err := api.ctrl.LookupBarcode(c.Request.Context(), barcode)
 	if errors.Is(err, controller.ErrBarcodeRateLimited) {
-		c.JSON(http.StatusTooManyRequests, gin.H{"error": err.Error()})
+		fail(c, http.StatusTooManyRequests, err)
 		return
 	}
 	if err != nil {
 		// The lookup service failed, not this server.
-		c.JSON(http.StatusBadGateway, gin.H{"error": err.Error()})
+		log.Printf("barcode lookup %q: %v", barcode, err)
+		fail(c, http.StatusBadGateway, controller.ErrBarcodeLookupFailed)
 		return
 	}
 
-	// Return in format expected by frontend
-	c.JSON(http.StatusOK, gin.H{
-		"items": items,
-		"total": len(items),
-	})
+	c.JSON(http.StatusOK, gin.H{"items": items, "total": len(items)})
 }

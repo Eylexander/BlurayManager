@@ -12,6 +12,7 @@ import (
 	"strings"
 	"time"
 
+	"eylexander/bluraymanager/controller"
 	"eylexander/bluraymanager/models"
 
 	"github.com/gin-gonic/gin"
@@ -30,38 +31,44 @@ type TMDBStatusError struct{ Status int }
 func (e *TMDBStatusError) Error() string { return fmt.Sprintf("TMDB returned status %d", e.Status) }
 
 // TMDBFailure logs why a TMDB call failed and answers 502: the upstream
-// service failed, not this server. A rejected API key gets its own message
+// service failed, not this server. A rejected API key gets its own error
 // since it is a configuration problem the admin can fix.
-func (api *API) TMDBFailure(c *gin.Context, messageKey string, err error) {
+func TMDBFailure(c *gin.Context, err error) {
 	log.Printf("TMDB %s %s: %v", c.Request.Method, c.Request.URL.Path, err)
-	i18n := api.GetI18n(c)
 	var statusErr *TMDBStatusError
 	if errors.As(err, &statusErr) && statusErr.Status == http.StatusUnauthorized {
-		messageKey = "tmdb.invalidApiKey"
+		fail(c, http.StatusBadGateway, controller.ErrTMDBInvalidKey)
+		return
 	}
-	c.JSON(http.StatusBadGateway, gin.H{"error": i18n.T(messageKey)})
+	fail(c, http.StatusBadGateway, controller.ErrTMDBFailed)
+}
+
+// tmdbMediaType maps the frontend's "series" to TMDB's "tv" and reports
+// whether the type is known. The type ends up in TMDB URL paths, so callers
+// must reject unknown ones.
+func tmdbMediaType(t string) (string, bool) {
+	if t == "series" {
+		t = "tv"
+	}
+	return t, t == "movie" || t == "tv"
 }
 
 // SearchTMDB handles the search endpoint
 func (api *API) SearchTMDB(c *gin.Context) {
-	i18n := api.GetI18n(c)
-	mediaType := c.Query("type")
 	query := c.Query("query")
 	year := c.Query("year")
-	lang := c.GetHeader("Accept-Language")
-	if lang == "" {
-		lang = "en-US"
-	}
+	lang := requestLang(c)
 
-	if mediaType == "" || query == "" {
-		c.JSON(http.StatusBadRequest, gin.H{"error": i18n.T("tmdb.typeAndQueryRequired")})
+	if c.Query("type") == "" || query == "" {
+		fail(c, http.StatusBadRequest, controller.ErrTMDBParamsRequired)
 		return
 	}
-
-	isTVSeries := mediaType == "series"
-	if isTVSeries {
-		mediaType = "tv"
+	mediaType, ok := tmdbMediaType(c.Query("type"))
+	if !ok {
+		fail(c, http.StatusBadRequest, controller.ErrTMDBInvalidType)
+		return
 	}
+	isTVSeries := mediaType == "tv"
 
 	params := url.Values{}
 	params.Add("api_key", os.Getenv("TMDB_API_KEY"))
@@ -81,7 +88,7 @@ func (api *API) SearchTMDB(c *gin.Context) {
 
 	result, err := api.FetchTMDB(c.Request.Context(), reqURL)
 	if err != nil {
-		api.TMDBFailure(c, "tmdb.failedToSearch", err)
+		TMDBFailure(c, err)
 		return
 	}
 
@@ -126,30 +133,24 @@ func (api *API) SearchTMDB(c *gin.Context) {
 
 // GetTMDBDetails handles the details endpoint for movies and tv
 func (api *API) GetTMDBDetails(c *gin.Context) {
-	i18n := api.GetI18n(c)
-	mediaType := c.Param("type")
-	id := c.Param("id")
-	lang := c.GetHeader("Accept-Language")
-	if lang == "" {
-		lang = "en-US"
-	}
-
-	if mediaType == "" || id == "" {
-		c.JSON(http.StatusBadRequest, gin.H{"error": i18n.T("tmdb.typeAndIDRequired")})
+	mediaType, ok := tmdbMediaType(c.Param("type"))
+	if !ok {
+		fail(c, http.StatusBadRequest, controller.ErrTMDBInvalidType)
 		return
 	}
-
-	if mediaType == "series" {
-		mediaType = "tv"
-	}
-
-	if mediaType != "movie" && mediaType != "tv" {
-		c.JSON(http.StatusBadRequest, gin.H{"error": i18n.T("tmdb.invalidType")})
+	result, err := api.tmdbDetails(c.Request.Context(), mediaType, c.Param("id"), requestLang(c))
+	if err != nil {
+		TMDBFailure(c, err)
 		return
 	}
+	c.JSON(http.StatusOK, result)
+}
 
+// tmdbDetails fetches a movie or show in lang, adds the other language's
+// title, overview and genres (see enrichWithLocalization), and flattens the
+// director or creator into the result.
+func (api *API) tmdbDetails(ctx context.Context, mediaType, id, lang string) (map[string]interface{}, error) {
 	apiKey := os.Getenv("TMDB_API_KEY")
-
 	params := url.Values{}
 	params.Add("api_key", apiKey)
 	params.Add("language", lang)
@@ -157,19 +158,11 @@ func (api *API) GetTMDBDetails(c *gin.Context) {
 		params.Add("append_to_response", "credits")
 	}
 
-	reqURL := fmt.Sprintf("%s/%s/%s?%s", tmdbBaseURL, mediaType, id, params.Encode())
-
-	result, err := api.FetchTMDB(c.Request.Context(), reqURL)
+	result, err := api.FetchTMDB(ctx, fmt.Sprintf("%s/%s/%s?%s", tmdbBaseURL, mediaType, url.PathEscape(id), params.Encode()))
 	if err != nil {
-		api.TMDBFailure(c, "tmdb.failedToFetchDetails", err)
-		return
+		return nil, err
 	}
-
-	result, err = api.enrichWithLocalization(c.Request.Context(), result, mediaType, id, lang, apiKey)
-	if err != nil {
-		api.TMDBFailure(c, "tmdb.failedToEnrichDetails", err)
-		return
-	}
+	api.enrichWithLocalization(ctx, result, mediaType, id, lang, apiKey)
 
 	switch mediaType {
 	case "movie":
@@ -179,8 +172,7 @@ func (api *API) GetTMDBDetails(c *gin.Context) {
 		extractTVCreator(result)
 		result["title"] = displayTitle(result)
 	}
-
-	c.JSON(http.StatusOK, result)
+	return result, nil
 }
 
 // FetchTMDB handles the HTTP GET and JSON decoding
@@ -212,10 +204,8 @@ func (api *API) FetchTMDB(ctx context.Context, rawURL string) (map[string]interf
 }
 
 // enrichWithLocalization handles the logic for swapping EN/FR data
-func (api *API) enrichWithLocalization(ctx context.Context, result map[string]interface{}, mediaType, id, currentLang, apiKey string) (map[string]interface{}, error) {
-	if currentLang != "en-US" && currentLang != "fr-FR" {
-		return result, nil
-	}
+// A failed fetch of the other language leaves result as it was.
+func (api *API) enrichWithLocalization(ctx context.Context, result map[string]interface{}, mediaType, id, currentLang, apiKey string) {
 
 	otherLang := "en-US"
 	if currentLang == "en-US" {
@@ -226,11 +216,11 @@ func (api *API) enrichWithLocalization(ctx context.Context, result map[string]in
 	params.Add("api_key", apiKey)
 	params.Add("language", otherLang)
 
-	urlLocalized := fmt.Sprintf("%s/%s/%s?%s", tmdbBaseURL, mediaType, id, params.Encode())
+	urlLocalized := fmt.Sprintf("%s/%s/%s?%s", tmdbBaseURL, mediaType, url.PathEscape(id), params.Encode())
 
 	localizedResult, err := api.FetchTMDB(ctx, urlLocalized)
 	if err != nil {
-		return result, nil // Silently fail on localization fetch to preserve main result
+		return
 	}
 
 	frData := make(map[string]interface{})
@@ -266,7 +256,6 @@ func (api *API) enrichWithLocalization(ctx context.Context, result map[string]in
 	}
 
 	result["fr"] = frData
-	return result, nil
 }
 
 // displayTitle is a TMDB result's title in the language it was fetched in:
@@ -315,73 +304,30 @@ func extractTVCreator(result map[string]interface{}) {
 	}
 }
 
-// FindByExternalID handles finding media by external ID (IMDB or TMDB)
+// FindByExternalID finds media by IMDB ID (TMDB's find endpoint) or, with
+// ?source=tmdb_id, fetches its details directly.
 func (api *API) FindByExternalID(c *gin.Context) {
-	i18n := api.GetI18n(c)
 	externalID := c.Param("external_id")
-	source := c.Query("source")
-	lang := c.GetHeader("Accept-Language")
-	if lang == "" {
-		lang = "en-US"
-	}
+	lang := requestLang(c)
 
-	if externalID == "" {
-		c.JSON(http.StatusBadRequest, gin.H{"error": i18n.T("tmdb.externalIDRequired")})
-		return
-	}
-
-	// Default to imdb_id if not specified
-	if source == "" {
-		source = "imdb_id"
-	}
-
-	// If source is tmdb_id, directly get details
-	if source == "tmdb_id" {
-		// Need to determine if it's a movie or TV show
-		// Try movie first, then TV
-		mediaType := c.Query("type")
-		if mediaType == "" {
-			mediaType = "movie"
-		}
-		if mediaType == "series" {
-			mediaType = "tv"
-		}
-
-		apiKey := os.Getenv("TMDB_API_KEY")
-		params := url.Values{}
-		params.Add("api_key", apiKey)
-		params.Add("language", lang)
-		if mediaType == "movie" {
-			params.Add("append_to_response", "credits")
-		}
-
-		reqURL := fmt.Sprintf("%s/%s/%s?%s", tmdbBaseURL, mediaType, externalID, params.Encode())
-		result, err := api.FetchTMDB(c.Request.Context(), reqURL)
-		if err != nil {
-			api.TMDBFailure(c, "tmdb.failedToFetchDetails", err)
+	if c.Query("source") == "tmdb_id" {
+		// A TMDB ID alone doesn't say movie or show; default to movie.
+		mediaType, ok := tmdbMediaType(c.DefaultQuery("type", "movie"))
+		if !ok {
+			fail(c, http.StatusBadRequest, controller.ErrTMDBInvalidType)
 			return
 		}
-
-		result, err = api.enrichWithLocalization(c.Request.Context(), result, mediaType, externalID, lang, apiKey)
+		result, err := api.tmdbDetails(c.Request.Context(), mediaType, externalID, lang)
 		if err != nil {
-			api.TMDBFailure(c, "tmdb.failedToEnrichDetails", err)
+			TMDBFailure(c, err)
 			return
 		}
-
-		switch mediaType {
-		case "movie":
-			extractMovieDirector(result)
-			delete(result, "credits")
-		case "tv":
-			extractTVCreator(result)
-			result["title"] = displayTitle(result)
-		}
-
 		result["media_type"] = mediaType
 		c.JSON(http.StatusOK, result)
 		return
 	}
 
+	source := c.DefaultQuery("source", "imdb_id")
 	// For IMDB ID, use TMDB's find endpoint
 	apiKey := os.Getenv("TMDB_API_KEY")
 	params := url.Values{}
@@ -389,11 +335,11 @@ func (api *API) FindByExternalID(c *gin.Context) {
 	params.Add("language", lang)
 	params.Add("external_source", source)
 
-	reqURL := fmt.Sprintf("%s/find/%s?%s", tmdbBaseURL, externalID, params.Encode())
+	reqURL := fmt.Sprintf("%s/find/%s?%s", tmdbBaseURL, url.PathEscape(externalID), params.Encode())
 
 	result, err := api.FetchTMDB(c.Request.Context(), reqURL)
 	if err != nil {
-		api.TMDBFailure(c, "tmdb.failedToFind", err)
+		TMDBFailure(c, err)
 		return
 	}
 
@@ -411,12 +357,12 @@ func (api *API) FindByExternalID(c *gin.Context) {
 		foundResult, _ = tvResults[0].(map[string]interface{})
 		mediaType = "tv"
 	} else {
-		c.JSON(http.StatusNotFound, gin.H{"error": i18n.T("tmdb.noResultsFound")})
+		fail(c, http.StatusNotFound, controller.ErrTMDBNoResults)
 		return
 	}
 
 	if foundResult == nil {
-		c.JSON(http.StatusNotFound, gin.H{"error": i18n.T("tmdb.noResultsFound")})
+		fail(c, http.StatusNotFound, controller.ErrTMDBNoResults)
 		return
 	}
 

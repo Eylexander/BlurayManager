@@ -82,7 +82,7 @@ export default function UsersPage() {
       toast.success(t("users.deleteSuccess"));
       fetchUsers();
     } catch (error) {
-      toast.error(getApiError(error, t("users.deleteFailed")));
+      toast.error(getApiError(error, t, "users.deleteFailed"));
     }
   };
 

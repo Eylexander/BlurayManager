@@ -23,7 +23,7 @@ export default function ForgotPasswordPage() {
       toast.success(t("auth.resetLinkSent"));
       setSent(true);
     } catch (error) {
-      toast.error(getApiError(error, t("auth.resetLinkError")));
+      toast.error(getApiError(error, t, "auth.resetLinkError"));
     } finally {
       setLoading(false);
     }

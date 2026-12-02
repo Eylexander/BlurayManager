@@ -72,12 +72,8 @@ func (ds *MongoDatastore) ListUsers(ctx context.Context, skip, limit int) ([]*mo
 	return users, nil
 }
 
-func (ds *MongoDatastore) HasUserWithRole(ctx context.Context, role models.UserRole) (bool, error) {
-	count, err := ds.users.CountDocuments(ctx, bson.M{"role": role}, options.Count().SetLimit(1))
-	if err != nil {
-		return false, err
-	}
-	return count > 0, nil
+func (ds *MongoDatastore) CountUsersWithRole(ctx context.Context, role models.UserRole) (int64, error) {
+	return ds.users.CountDocuments(ctx, bson.M{"role": role})
 }
 
 // EnsureGuestUser creates a guest user if it doesn't exist, or migrates

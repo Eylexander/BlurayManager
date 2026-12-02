@@ -174,7 +174,7 @@ export default function MigrationPage() {
         toast.success(t("importExport.importSuccess", { count: res.success }));
       }
     } catch (error) {
-      toast.error(getApiError(error, t("importExport.importFailed")));
+      toast.error(getApiError(error, t, "importExport.importFailed"));
     } finally {
       setImporting(false);
     }

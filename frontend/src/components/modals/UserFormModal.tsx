@@ -42,7 +42,7 @@ export default function UserFormModal({ user, onClose, onSaved }: UserFormModalP
       toast.error(t('users.passwordRequired'));
       return;
     }
-    if (form.password && form.password.length < 6) {
+    if (form.password && form.password.length < 8) {
       toast.error(t('auth.passwordTooShort'));
       return;
     }
@@ -64,7 +64,7 @@ export default function UserFormModal({ user, onClose, onSaved }: UserFormModalP
       onSaved();
       onClose();
     } catch (error) {
-      toast.error(getApiError(error, t('users.saveFailed')));
+      toast.error(getApiError(error, t, "users.saveFailed"));
     } finally {
       setSaving(false);
     }

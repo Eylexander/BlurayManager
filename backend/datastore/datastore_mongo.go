@@ -15,6 +15,7 @@ type MongoDatastore struct {
 	blurays       *mongo.Collection
 	tags          *mongo.Collection
 	notifications *mongo.Collection
+	resetTokens   *mongo.Collection
 }
 
 func NewMongoDatastore(ctx context.Context, uri, dbName string) (*MongoDatastore, error) {
@@ -36,6 +37,7 @@ func NewMongoDatastore(ctx context.Context, uri, dbName string) (*MongoDatastore
 		blurays:       db.Collection("blurays"),
 		tags:          db.Collection("tags"),
 		notifications: db.Collection("notifications"),
+		resetTokens:   db.Collection("password_reset_tokens"),
 	}
 
 	if err := ds.createIndexes(ctx); err != nil {
@@ -77,7 +79,15 @@ func (ds *MongoDatastore) createIndexes(ctx context.Context) error {
 		{Keys: bson.D{{Key: "created_at", Value: -1}}},
 		{Keys: bson.D{{Key: "read", Value: 1}}},
 	})
+	if err != nil {
+		return err
+	}
 
+	// Mongo deletes reset tokens once expires_at has passed.
+	_, err = ds.resetTokens.Indexes().CreateMany(ctx, []mongo.IndexModel{
+		{Keys: bson.D{{Key: "token", Value: 1}}},
+		{Keys: bson.D{{Key: "expires_at", Value: 1}}, Options: options.Index().SetExpireAfterSeconds(0)},
+	})
 	return err
 }
 

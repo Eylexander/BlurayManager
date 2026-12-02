@@ -144,7 +144,7 @@ export default function AddScanPage() {
       if (purchase.tags.length > 0) params.set("tags", purchase.tags.join(","));
       router.push(`${ROUTES.DASHBOARD.ADD.ADD}?${params.toString()}`);
     } catch (error) {
-      toast.error(getApiError(error, t("barcode.searchFailed")));
+      toast.error(getApiError(error, t, "barcode.searchFailed"));
     } finally {
       setBusy(null);
     }

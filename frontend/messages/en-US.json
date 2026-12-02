@@ -100,9 +100,15 @@
     "installCheck": "Checking installation setup status...",
     "installError": "Installation failed. Please try again.",
     "installNotice": "This account will have full administrative access.",
-    "passwordTooShort": "Password must be at least 6 characters",
+    "passwordTooShort": "Password must be at least 8 characters",
     "showPassword": "Show password",
-    "hidePassword": "Hide password"
+    "hidePassword": "Hide password",
+    "newPassword": "New Password",
+    "setNewPassword": "Choose a new password for your account.",
+    "resetPasswordButton": "Reset Password",
+    "passwordResetSuccess": "Password reset! You can now log in.",
+    "passwordResetError": "Failed to reset the password",
+    "resetLinkMissing": "This reset link is incomplete. Request a new one."
   },
   "settings": {
     "title": "Settings",
@@ -140,7 +146,7 @@
     "updatePasswordSubtitle": "Change your account password",
     "passwordMismatch": "Passwords do not match",
     "allFieldsRequired": "All fields are required",
-    "passwordTooShort": "Password must be at least 6 characters",
+    "passwordTooShort": "Password must be at least 8 characters",
     "passwordUpdated": "Password updated successfully!",
     "passwordUpdateFailed": "Failed to update password",
     "themeSubtitle": "Choose your preferred theme or use system default",
@@ -169,7 +175,9 @@
     "hoursAgo": "hours ago",
     "daysAgo": "days ago",
     "markedAsReadSuccess": "All notifications marked as read",
-    "markedAsReadError": "Failed to mark notifications as read"
+    "markedAsReadError": "Failed to mark notifications as read",
+    "blurayAddedTitle": "“{title}” was added to the collection.",
+    "blurayRemovedTitle": "“{title}” was removed from the collection."
   },
   "details": {
     "overview": "Overview",
@@ -222,7 +230,8 @@
     "noTmdbId": "Cannot refresh: No TMDB ID available",
     "viewDetails": "View details",
     "deleteTitle": "Delete “{title}”?",
-    "deleteWarning": "It will be removed from the collection. This can't be undone."
+    "deleteWarning": "It will be removed from the collection. This can't be undone.",
+    "loadError": "Failed to load item details"
   },
   "bluray": {
     "title": "Title",
@@ -589,5 +598,45 @@
     "col_tags": "Tag names separated by ; — missing tags are created",
     "col_seasons": "number:episodes[:year] separated by ; — e.g. 1:10:2017;2:8",
     "col_totalEpisodes": "Series only"
+  },
+  "apiErrors": {
+    "invalidId": "Invalid ID.",
+    "invalidRequest": "Invalid request.",
+    "authHeaderRequired": "You need to sign in.",
+    "invalidAuthHeader": "You need to sign in.",
+    "invalidToken": "Your session has expired. Please sign in again.",
+    "forbidden": "You don't have permission to do that.",
+    "tooManyRequests": "Too many attempts, please try again later.",
+    "tokenFailed": "Couldn't start your session, please try again.",
+    "identifierRequired": "Enter your email or username.",
+    "invalidCredentials": "Invalid credentials.",
+    "invalidCurrentPassword": "The current password is incorrect.",
+    "emailTaken": "This email is already registered.",
+    "usernameTaken": "This username is already taken.",
+    "userNotFound": "User not found.",
+    "invalidRole": "Invalid role.",
+    "lastAdmin": "The last admin can't be removed or demoted.",
+    "adminExists": "An admin account already exists.",
+    "invalidJellyfinUrl": "The Jellyfin URL must start with http:// or https://.",
+    "titleRequired": "Title is required.",
+    "duplicateTmdbId": "This title is already in the collection.",
+    "blurayNotFound": "Bluray not found.",
+    "searchQueryRequired": "Enter something to search for.",
+    "fileRequired": "Choose a file first.",
+    "invalidEncoding": "The file must be UTF-8 encoded.",
+    "tagNameRequired": "Tag name is required.",
+    "tagNameTaken": "A tag with that name already exists.",
+    "tagNotFound": "Tag not found.",
+    "emailNotConfigured": "Email sending isn't configured on this server.",
+    "resetEmailFailed": "Failed to send the reset email.",
+    "invalidResetToken": "This reset link is invalid or has expired.",
+    "tmdbParamsRequired": "Type and search terms are required.",
+    "tmdbInvalidType": "Type must be movie or series.",
+    "tmdbInvalidKey": "TMDB rejected the API key. Check TMDB_API_KEY in the server configuration.",
+    "tmdbFailed": "TMDB couldn't be reached, please try again.",
+    "tmdbNoResults": "No results found for this ID.",
+    "barcodeRequired": "Barcode is required.",
+    "barcodeRateLimited": "Too many barcode lookups, retry in a few seconds.",
+    "barcodeLookupFailed": "The barcode lookup service failed."
   }
 }

@@ -3,7 +3,6 @@ package controller
 import (
 	"context"
 	"encoding/json"
-	"errors"
 	"fmt"
 	"net/http"
 	neturl "net/url"
@@ -28,10 +27,6 @@ type upcItemDBResponse struct {
 	Items   []BarcodeItem `json:"items"`
 }
 
-// ErrBarcodeRateLimited means too many lookups in a short time; retrying
-// after a few seconds works. The daily quota is a different, final error.
-var ErrBarcodeRateLimited = errors.New("barcode lookup rate limited, retry shortly")
-
 // barcodeClient keeps a slow or unreachable UPCitemdb from hanging the scan.
 var barcodeClient = &http.Client{Timeout: 10 * time.Second}
 
@@ -55,6 +50,8 @@ func (c *Controller) LookupBarcode(ctx context.Context, barcode string) ([]Barco
 	if err := json.NewDecoder(resp.Body).Decode(&result); err != nil {
 		return nil, fmt.Errorf("failed to parse response (status %d): %w", resp.StatusCode, err)
 	}
+	// TOO_FAST is a short burst limit; retrying after a few seconds works.
+	// The daily quota is a different, final error.
 	if result.Code == "TOO_FAST" {
 		return nil, ErrBarcodeRateLimited
 	}

@@ -1,7 +1,7 @@
 import axios, { AxiosInstance } from 'axios';
 import Cookies from 'js-cookie';
+import type { useTranslations } from 'next-intl';
 import { useNotificationStore } from '@/store/notificationStore';
-import { useAuthStore } from '@/store/authStore';
 import type { CreateTagRequest, UpdateTagRequest } from '@/types/tag';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || '';
@@ -24,9 +24,10 @@ class ApiClient {
         config.headers.Authorization = `Bearer ${token}`;
       }
 
-      const { user } = useAuthStore.getState();
-      if (user?.settings?.language) {
-        config.headers['Accept-Language'] = user.settings.language;
+      // The auth store mirrors the user's language into this cookie
+      const locale = Cookies.get('locale');
+      if (locale) {
+        config.headers['Accept-Language'] = locale;
       }
 
       return config;
@@ -149,8 +150,8 @@ class ApiClient {
     return response.data;
   }
 
-  async updateBlurayTags(id: string, data: { title: string; tags: string[] }) {
-    const response = await this.client.put(`/blurays/${id}/tags`, data);
+  async updateBlurayTags(id: string, tags: string[]) {
+    const response = await this.client.put(`/blurays/${id}/tags`, { tags });
     return response.data;
   }
 
@@ -187,7 +188,7 @@ class ApiClient {
     if (data.type === 'series' && data.tmdb_id) {
       const existing = await this.findSeriesByTmdbId(data.tmdb_id);
       if (existing) {
-        const { addedSeasons } = await this.addSeasonsToSeries(existing.id, data.seasons || [], data.title);
+        const { addedSeasons } = await this.addSeasonsToSeries(existing.id, data.seasons || []);
         return { merged: true, addedSeasons };
       }
     }
@@ -199,36 +200,22 @@ class ApiClient {
    * Update series with new seasons (Option C: Incremental season management)
    * Merges new seasons with existing ones, avoiding duplicates
    */
-  async addSeasonsToSeries(id: string, newSeasons: { number: number }[], title: string) {
-    try {
-      // Get current bluray data
-      const current = await this.getBluray(id);
-      
-      // Merge seasons, avoiding duplicates
-      const existingSeasonNumbers = new Set(
-        (current.seasons || []).map((s: { number: number }) => s.number)
-      );
-      
-      const seasonsToAdd = newSeasons.filter(
-        (s) => !existingSeasonNumbers.has(s.number)
-      );
-      
-      const mergedSeasons = [...(current.seasons || []), ...seasonsToAdd].sort(
-        (a, b) => a.number - b.number
-      );
-      
-      // PUT replaces the whole bluray, so send every field back, only seasons changed
-      const response = await this.updateBluray(id, { ...current, seasons: mergedSeasons });
-      
-      return {
-        success: true,
-        bluray: response.bluray || response,
-        addedSeasons: seasonsToAdd.map((s) => s.number),
-      };
-    } catch (error) {
-      console.error('Failed to add seasons:', error);
-      throw error;
-    }
+  async addSeasonsToSeries(id: string, newSeasons: { number: number }[]) {
+    const current = await this.getBluray(id);
+    const existingSeasonNumbers = new Set(
+      (current.seasons || []).map((s: { number: number }) => s.number)
+    );
+    const seasonsToAdd = newSeasons.filter((s) => !existingSeasonNumbers.has(s.number));
+    const mergedSeasons = [...(current.seasons || []), ...seasonsToAdd].sort(
+      (a, b) => a.number - b.number
+    );
+
+    // PUT replaces the whole bluray, so send every field back, only seasons changed
+    const response = await this.updateBluray(id, { ...current, seasons: mergedSeasons });
+    return {
+      bluray: response.bluray,
+      addedSeasons: seasonsToAdd.map((s) => s.number),
+    };
   }
 
   // Tag endpoints
@@ -347,11 +334,20 @@ class ApiClient {
 
 export const apiClient = new ApiClient();
 
-/** Message from a failed API call: the backend's `error` field when present, otherwise the fallback. */
-export function getApiError(error: unknown, fallback: string): string {
+/**
+ * Message for a failed API call: the translation of the backend's error
+ * `code` (messages "apiErrors"), else its English `error`, else `fallbackKey`.
+ */
+export function getApiError(
+  error: unknown,
+  t: ReturnType<typeof useTranslations>,
+  fallbackKey: string,
+): string {
   if (axios.isAxiosError(error)) {
-    const data = error.response?.data as { error?: string } | undefined;
+    const data = error.response?.data as { code?: string; error?: string } | undefined;
+    const key = `apiErrors.${data?.code}`;
+    if (data?.code && t.has(key)) return t(key);
     if (data?.error) return data.error;
   }
-  return fallback;
+  return t(fallbackKey);
 }

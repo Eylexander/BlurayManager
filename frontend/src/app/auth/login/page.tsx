@@ -42,7 +42,7 @@ export default function LoginPage() {
     } catch (error) {
       console.error("Login error:", error);
       const errorMessage =
-        getApiError(error, t("auth.loginError"));
+        getApiError(error, t, "auth.loginError");
       toast.error(errorMessage);
     } finally {
       setLoading(false);

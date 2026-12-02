@@ -41,7 +41,7 @@ export default function RegisterPage() {
         router.push(ROUTES.DASHBOARD.HOME);
       }
     } catch (error) {
-      toast.error(getApiError(error, t("auth.registerError")));
+      toast.error(getApiError(error, t, "auth.registerError"));
     } finally {
       setLoading(false);
     }

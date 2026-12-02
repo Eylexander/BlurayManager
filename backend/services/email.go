@@ -118,7 +118,7 @@ func (e *EmailService) SendEmail(to, subject, body string) error {
 }
 
 func (e *EmailService) SendPasswordResetEmail(to, resetToken, appURL string) error {
-	resetLink := fmt.Sprintf("%s/reset-password?token=%s", strings.TrimSuffix(appURL, "/"), resetToken)
+	resetLink := fmt.Sprintf("%s/auth/reset-password?token=%s", strings.TrimSuffix(appURL, "/"), resetToken)
 
 	subject := "Password Reset Request - Bluray Manager"
 	body := fmt.Sprintf(`

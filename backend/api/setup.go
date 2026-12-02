@@ -1,6 +1,7 @@
 package api
 
 import (
+	"eylexander/bluraymanager/controller"
 	"eylexander/bluraymanager/models"
 	"net/http"
 
@@ -11,50 +12,41 @@ import (
 func (api *API) CheckSetup(c *gin.Context) {
 	hasAdmin, err := api.ctrl.HasAdmin(c.Request.Context())
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		fail(c, http.StatusInternalServerError, err)
 		return
 	}
-
 	c.JSON(http.StatusOK, gin.H{"needsSetup": !hasAdmin})
 }
 
 // InitialSetup creates the first admin user
 func (api *API) InitialSetup(c *gin.Context) {
-	i18n := api.GetI18n(c)
 	ctx := c.Request.Context()
 
 	hasAdmin, err := api.ctrl.HasAdmin(ctx)
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		fail(c, http.StatusInternalServerError, err)
 		return
 	}
 	if hasAdmin {
-		c.JSON(http.StatusBadRequest, gin.H{"error": i18n.T("setup.adminAlreadyExists")})
+		fail(c, http.StatusBadRequest, controller.ErrAdminExists)
 		return
 	}
 
 	var req struct {
 		Username string `json:"username" binding:"required,min=3"`
 		Email    string `json:"email" binding:"required,email"`
-		Password string `json:"password" binding:"required,min=6"`
+		Password string `json:"password" binding:"required,min=8"`
 	}
-
 	if err := c.ShouldBindJSON(&req); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		fail(c, http.StatusBadRequest, err)
 		return
 	}
 
-	// Create admin user
 	user, err := api.ctrl.RegisterUser(ctx, req.Username, req.Email, req.Password, models.RoleAdmin)
 	if err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		fail(c, http.StatusBadRequest, err)
 		return
 	}
 
-	user.PasswordHash = ""
-
-	c.JSON(http.StatusCreated, gin.H{
-		"message": "Admin account created successfully",
-		"user":    user,
-	})
+	c.JSON(http.StatusCreated, gin.H{"message": "Admin account created successfully", "user": user})
 }

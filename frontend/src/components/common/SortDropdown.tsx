@@ -1,8 +1,9 @@
-import { useState, useRef, useEffect } from 'react';
+import { useState, useRef } from 'react';
+import { useClickOutside } from '@/hooks/useClickOutside';
 import { ArrowUpDown, Check } from 'lucide-react'; 
 import { useTranslations } from 'next-intl';
 
-type SortOption = 'recent' | 'name' | 'release_date' | 'rating';
+export type SortOption = 'recent' | 'name' | 'release_date' | 'rating';
 
 type SortDropdownProps = {
   sortBy: SortOption;
@@ -23,15 +24,7 @@ const SortDropdown = ({ sortBy, setSortBy }: SortDropdownProps) => {
 
   const currentLabel = options.find((o) => o.value === sortBy)?.label;
 
-  useEffect(() => {
-    const handleClickOutside = (event: MouseEvent) => {
-      if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
-        setIsOpen(false);
-      }
-    };
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, []);
+  useClickOutside(dropdownRef, () => setIsOpen(false));
 
   return (
     <div className="relative p-[0.1rem]" ref={dropdownRef}>

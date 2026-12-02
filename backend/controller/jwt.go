@@ -6,7 +6,6 @@ import (
 	"time"
 
 	"github.com/golang-jwt/jwt/v5"
-	"go.mongodb.org/mongo-driver/bson/primitive"
 )
 
 type Claims struct {
@@ -54,8 +53,4 @@ func (c *Controller) ValidateToken(tokenString string) (*Claims, error) {
 	}
 
 	return claims, nil
-}
-
-func (c *Controller) GetUserIDFromClaims(claims *Claims) (primitive.ObjectID, error) {
-	return primitive.ObjectIDFromHex(claims.UserID)
 }

@@ -1,25 +1,33 @@
 package api
 
 import (
+	"eylexander/bluraymanager/controller"
 	"eylexander/bluraymanager/models"
 	"net/http"
 	"net/url"
 	"strings"
 
 	"github.com/gin-gonic/gin"
-	"go.mongodb.org/mongo-driver/bson/primitive"
 )
 
+// respondWithSession answers a successful sign-in or sign-up with the user and a fresh token.
+func (api *API) respondWithSession(c *gin.Context, status int, user *models.User) {
+	token, err := api.ctrl.GenerateToken(user)
+	if err != nil {
+		fail(c, http.StatusInternalServerError, controller.ErrTokenFailed)
+		return
+	}
+	c.JSON(status, gin.H{"user": user, "token": token})
+}
+
 func (api *API) Register(c *gin.Context) {
-	i18n := api.GetI18n(c)
 	var req struct {
 		Username string `json:"username" binding:"required"`
 		Email    string `json:"email" binding:"required,email"`
-		Password string `json:"password" binding:"required,min=6"`
+		Password string `json:"password" binding:"required,min=8"`
 	}
-
 	if err := c.ShouldBindJSON(&req); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		fail(c, http.StatusBadRequest, err)
 		return
 	}
 
@@ -27,109 +35,46 @@ func (api *API) Register(c *gin.Context) {
 	// by an admin through the /admin/users routes.
 	user, err := api.ctrl.RegisterUser(c.Request.Context(), req.Username, req.Email, req.Password, models.RoleUser)
 	if err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		fail(c, http.StatusBadRequest, err)
 		return
 	}
-
-	// Don't send password in response
-	user.PasswordHash = ""
-
-	token, err := api.ctrl.GenerateToken(user)
-	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": i18n.T("api.failedToGenerateToken")})
-		return
-	}
-
-	c.JSON(http.StatusCreated, gin.H{
-		"user":  user,
-		"token": token,
-	})
+	api.respondWithSession(c, http.StatusCreated, user)
 }
 
 func (api *API) Login(c *gin.Context) {
-	i18n := api.GetI18n(c)
 	var req struct {
 		Identifier string `json:"identifier"` // email or username
 		Password   string `json:"password" binding:"required"`
 	}
-
 	if err := c.ShouldBindJSON(&req); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		fail(c, http.StatusBadRequest, err)
 		return
 	}
-
 	if req.Identifier == "" {
-		c.JSON(http.StatusBadRequest, gin.H{"error": i18n.T("api.identifierRequired")})
+		fail(c, http.StatusBadRequest, controller.ErrIdentifierRequired)
 		return
 	}
 
 	user, err := api.ctrl.Login(c.Request.Context(), req.Identifier, req.Password)
 	if err != nil {
-		c.JSON(http.StatusUnauthorized, gin.H{"error": err.Error()})
+		fail(c, http.StatusUnauthorized, err)
 		return
 	}
-
-	// Don't send password in response
-	user.PasswordHash = ""
-
-	token, err := api.ctrl.GenerateToken(user)
-	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": i18n.T("api.failedToGenerateToken")})
-		return
-	}
-
-	c.JSON(http.StatusOK, gin.H{
-		"user":  user,
-		"token": token,
-	})
+	api.respondWithSession(c, http.StatusOK, user)
 }
 
 func (api *API) GetCurrentUser(c *gin.Context) {
-	i18n := api.GetI18n(c)
-	userID, _ := c.Get("userID")
-	userIDStr := userID.(string)
-
-	id, err := primitive.ObjectIDFromHex(userIDStr)
-	if err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": i18n.T("api.invalidUserID")})
-		return
-	}
-
-	user, err := api.ctrl.GetUserByID(c.Request.Context(), id)
-	if err != nil {
-		c.JSON(http.StatusNotFound, gin.H{"error": i18n.T("user.notFound")})
-		return
-	}
-
-	// Don't send password in response
-	user.PasswordHash = ""
-
-	c.JSON(http.StatusOK, gin.H{"user": user})
+	c.JSON(http.StatusOK, gin.H{"user": controller.CurrentUser(c)})
 }
 
 func (api *API) UpdateUserSettings(c *gin.Context) {
-	i18n := api.GetI18n(c)
-	userID, _ := c.Get("userID")
-	userIDStr := userID.(string)
-
-	id, err := primitive.ObjectIDFromHex(userIDStr)
-	if err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": i18n.T("api.invalidUserID")})
-		return
-	}
-
 	var req models.UpdateUserSettingsRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		fail(c, http.StatusBadRequest, err)
 		return
 	}
 
-	user, err := api.ctrl.GetUserByID(c.Request.Context(), id)
-	if err != nil {
-		c.JSON(http.StatusNotFound, gin.H{"error": i18n.T("user.notFound")})
-		return
-	}
-
+	user := controller.CurrentUser(c)
 	if req.Theme != nil {
 		user.Settings.Theme = *req.Theme
 	}
@@ -139,19 +84,17 @@ func (api *API) UpdateUserSettings(c *gin.Context) {
 	if req.JellyfinURL != nil {
 		jellyfinURL, ok := NormalizeJellyfinURL(*req.JellyfinURL)
 		if !ok {
-			c.JSON(http.StatusBadRequest, gin.H{"error": i18n.T("settings.invalidJellyfinURL")})
+			fail(c, http.StatusBadRequest, controller.ErrInvalidJellyfinURL)
 			return
 		}
 		user.Settings.JellyfinURL = jellyfinURL
 	}
-	settings := user.Settings
 
 	if err := api.ctrl.UpdateUser(c.Request.Context(), user); err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		fail(c, http.StatusInternalServerError, err)
 		return
 	}
-
-	c.JSON(http.StatusOK, gin.H{"message": i18n.T("api.settingsUpdatedSuccessfully"), "settings": settings})
+	c.JSON(http.StatusOK, gin.H{"settings": user.Settings})
 }
 
 // NormalizeJellyfinURL trims a Jellyfin server URL down to its base (without
@@ -171,86 +114,46 @@ func NormalizeJellyfinURL(raw string) (string, bool) {
 }
 
 func (api *API) UpdateUsername(c *gin.Context) {
-	i18n := api.GetI18n(c)
-	userID, _ := c.Get("userID")
-	userIDStr := userID.(string)
-
-	id, err := primitive.ObjectIDFromHex(userIDStr)
-	if err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": i18n.T("api.invalidUserID")})
-		return
-	}
-
 	var req struct {
 		Username string `json:"username" binding:"required,min=3,max=50"`
 	}
-
 	if err := c.ShouldBindJSON(&req); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		fail(c, http.StatusBadRequest, err)
 		return
 	}
 
-	user, err := api.ctrl.GetUserByID(c.Request.Context(), id)
-	if err != nil {
-		c.JSON(http.StatusNotFound, gin.H{"error": i18n.T("user.notFound")})
-		return
-	}
-
-	// Check if username is already taken
-	existingUser, _ := api.ctrl.GetUserByUsername(c.Request.Context(), req.Username)
-	if existingUser != nil && existingUser.ID != user.ID {
-		c.JSON(http.StatusBadRequest, gin.H{"error": i18n.T("user.usernameAlreadyTaken")})
+	user := controller.CurrentUser(c)
+	if existing, _ := api.ctrl.GetUserByUsername(c.Request.Context(), req.Username); existing != nil && existing.ID != user.ID {
+		fail(c, http.StatusBadRequest, controller.ErrUsernameTaken)
 		return
 	}
 
 	user.Username = req.Username
 	if err := api.ctrl.UpdateUser(c.Request.Context(), user); err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		fail(c, http.StatusInternalServerError, err)
 		return
 	}
-
-	user.PasswordHash = ""
-	c.JSON(http.StatusOK, gin.H{"message": i18n.T("api.usernameUpdatedSuccessfully"), "user": user})
+	c.JSON(http.StatusOK, gin.H{"user": user})
 }
 
 func (api *API) UpdatePassword(c *gin.Context) {
-	i18n := api.GetI18n(c)
-	userID, _ := c.Get("userID")
-	userIDStr := userID.(string)
-
-	id, err := primitive.ObjectIDFromHex(userIDStr)
-	if err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": i18n.T("api.invalidUserID")})
-		return
-	}
-
 	var req struct {
 		CurrentPassword string `json:"current_password" binding:"required"`
-		NewPassword     string `json:"new_password" binding:"required,min=6"`
+		NewPassword     string `json:"new_password" binding:"required,min=8"`
 	}
-
 	if err := c.ShouldBindJSON(&req); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		fail(c, http.StatusBadRequest, err)
 		return
 	}
 
-	user, err := api.ctrl.GetUserByID(c.Request.Context(), id)
-	if err != nil {
-		c.JSON(http.StatusNotFound, gin.H{"error": i18n.T("user.notFound")})
-		return
-	}
-
-	// Verify current password
+	user := controller.CurrentUser(c)
 	if err := api.ctrl.VerifyPassword(user, req.CurrentPassword); err != nil {
-		c.JSON(http.StatusUnauthorized, gin.H{"error": i18n.T("api.invalidCurrentPassword")})
+		fail(c, http.StatusUnauthorized, controller.ErrInvalidCurrentPass)
 		return
 	}
-
-	// Update password
 	if err := api.ctrl.UpdatePassword(c.Request.Context(), user, req.NewPassword); err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		fail(c, http.StatusInternalServerError, err)
 		return
 	}
-
-	c.JSON(http.StatusOK, gin.H{"message": i18n.T("api.passwordUpdatedSuccessfully")})
+	c.JSON(http.StatusOK, gin.H{"message": "Password updated successfully."})
 }

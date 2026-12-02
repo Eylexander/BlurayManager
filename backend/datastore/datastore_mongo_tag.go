@@ -49,8 +49,12 @@ func (ds *MongoDatastore) UpdateTag(ctx context.Context, tag *models.Tag) error 
 	return err
 }
 
+// DeleteTag removes the tag and detaches it from every bluray that had it.
 func (ds *MongoDatastore) DeleteTag(ctx context.Context, id primitive.ObjectID) error {
-	_, err := ds.tags.DeleteOne(ctx, bson.M{"_id": id})
+	if _, err := ds.tags.DeleteOne(ctx, bson.M{"_id": id}); err != nil {
+		return err
+	}
+	_, err := ds.blurays.UpdateMany(ctx, bson.M{"tags": id.Hex()}, bson.M{"$pull": bson.M{"tags": id.Hex()}})
 	return err
 }
 
