@@ -8,6 +8,13 @@ import { Bluray } from "@/types/bluray";
 import { useBlurayTools } from "@/hooks/useBlurayTools";
 import { sizedImage } from "@/lib/image-loader";
 
+/**
+ * The cover is stretched over the whole row, so it needs far more pixels than a
+ * thumbnail. Capped at w780 whatever the screen density: w1280 looks the same
+ * here and weighs up to 1 MB per row.
+ */
+const coverLoader = ({ src, width }: { src: string; width: number }) => sizedImage(src, Math.min(width, 780));
+
 interface BlurayListItemProps {
   bluray: Bluray;
   onUpdate?: () => void;
@@ -34,11 +41,12 @@ export default function BlurayListItem({ bluray, onUpdate }: BlurayListItemProps
       >
         {currentBluray.cover_image_url && (
           <Image
-            src={sizedImage(currentBluray.cover_image_url, 185)}
+            src={currentBluray.cover_image_url}
             alt=""
             width={185}
             height={278}
-            unoptimized
+            loader={coverLoader}
+            sizes="(max-width: 640px) 160px, 780px"
             loading="lazy"
             className="absolute inset-y-0 left-4 w-[calc(100%-1rem)] h-full object-cover brightness-[0.45] saturate-125 transition-[filter] group-hover:brightness-[0.6]"
           />
