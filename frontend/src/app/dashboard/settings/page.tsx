@@ -6,37 +6,26 @@ import { useTheme } from "next-themes";
 import { useAuthStore } from "@/store/authStore";
 import { apiClient, getApiError } from "@/lib/api-client";
 import toast from "react-hot-toast";
-import { Sun, Moon, Monitor, Globe, User, Lock, Check, Settings, Play } from "lucide-react";
+import { Sun, Moon, Monitor, Check } from "lucide-react";
 import { useRouter, usePathname } from "next/navigation";
 import useRouteProtection from "@/hooks/useRouteProtection";
 import { Button, Input, PageHeader } from "@/components/common";
 
 // Local Components
 const SettingsCard = ({
-  icon,
   title,
   subtitle,
-  tone = "primary",
   children,
 }: {
-  icon: React.ReactNode;
   title: string;
   subtitle: string;
-  tone?: "primary" | "danger";
   children: React.ReactNode;
 }) => (
   <section className="card p-5 sm:p-6">
     <div className="flex items-center gap-3 mb-5">
-      <div
-        className={`grid place-items-center w-10 h-10 shrink-0 rounded-lg [&_svg]:w-5 [&_svg]:h-5 ${
-          tone === "danger" ? "bg-destructive/10 text-destructive" : "bg-primary/10 text-primary"
-        }`}
-      >
-        {icon}
-      </div>
       <div>
-        <h2 className="text-lg font-semibold text-foreground">{title}</h2>
-        <p className="text-sm text-muted-foreground">{subtitle}</p>
+        <h2 className="font-display text-3xl">{title}</h2>
+        <p className="mt-1 text-muted-foreground">{subtitle}</p>
       </div>
     </div>
     {children}
@@ -58,10 +47,10 @@ const OptionButton = ({
     type="button"
     aria-pressed={isSelected}
     onClick={onClick}
-    className={`relative flex flex-col sm:flex-row items-center justify-center gap-2 sm:gap-3 h-20 sm:h-16 rounded-lg border text-sm font-medium transition-colors [&_svg]:w-5 [&_svg]:h-5 ${
+    className={`relative flex flex-col sm:flex-row items-center justify-center gap-2 sm:gap-3 h-20 sm:h-16 rounded-lg border-2 text-sm font-semibold transition-colors [&_svg]:w-5 [&_svg]:h-5 ${
       isSelected
         ? "border-primary bg-primary/10 text-primary"
-        : "border-border bg-card text-muted-foreground hover:bg-accent hover:text-foreground"
+        : "border-transparent bg-secondary text-secondary-foreground hover:bg-accent hover:text-foreground"
     }`}
   >
     {icon}
@@ -232,21 +221,21 @@ export default function SettingsPage() {
   };
 
   return (
-    <div className="max-w-4xl mx-auto pb-12">
-      <PageHeader icon={<Settings />} title={t("settings.title")} description={t("settings.subtitle")} />
+    <div className="max-w-3xl mx-auto">
+      <PageHeader title={t("settings.title")} description={t("settings.subtitle")} />
 
       <div className="space-y-6">
         {/* Account settings are hidden for the shared guest account */}
         {user?.role !== "guest" && (
-          <SettingsCard icon={<User />} title={t("settings.profile")} subtitle={t("settings.profileSubtitle")}>
-            <dl className="grid grid-cols-1 sm:grid-cols-3 gap-4 p-4 mb-5 rounded-lg bg-muted/40 border border-border">
+          <SettingsCard title={t("settings.profile")} subtitle={t("settings.profileSubtitle")}>
+            <dl className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
               {[
                 [t("settings.currentUsername"), user?.username],
                 [t("settings.email"), user?.email],
                 [t("settings.role"), user?.role ? t(`users.${user.role}`) : ""],
               ].map(([label, value]) => (
                 <div key={label} className="min-w-0">
-                  <dt className="text-xs font-medium uppercase tracking-wider text-muted-foreground">{label}</dt>
+                  <dt className="text-sm text-muted-foreground">{label}</dt>
                   <dd className="mt-0.5 font-semibold text-foreground truncate">{value}</dd>
                 </div>
               ))}
@@ -280,8 +269,6 @@ export default function SettingsPage() {
 
         {user?.role !== "guest" && (
           <SettingsCard
-            icon={<Lock />}
-            tone="danger"
             title={t("settings.updatePassword")}
             subtitle={t("settings.updatePasswordSubtitle")}
           >
@@ -338,7 +325,7 @@ export default function SettingsPage() {
         )}
 
         {user?.role !== "guest" && (
-          <SettingsCard icon={<Play />} title={t("settings.jellyfin")} subtitle={t("settings.jellyfinSubtitle")}>
+          <SettingsCard title={t("settings.jellyfin")} subtitle={t("settings.jellyfinSubtitle")}>
             <form
               className="flex flex-col sm:flex-row sm:items-end gap-3"
               onSubmit={(e) => {
@@ -368,7 +355,7 @@ export default function SettingsPage() {
           </SettingsCard>
         )}
 
-        <SettingsCard icon={<Sun />} title={t("settings.theme")} subtitle={t("settings.themeSubtitle")}>
+        <SettingsCard title={t("settings.theme")} subtitle={t("settings.themeSubtitle")}>
           <div className="grid grid-cols-3 gap-3">
             <OptionButton
               icon={<Sun />}
@@ -391,7 +378,7 @@ export default function SettingsPage() {
           </div>
         </SettingsCard>
 
-        <SettingsCard icon={<Globe />} title={t("settings.language")} subtitle={t("settings.languageSubtitle")}>
+        <SettingsCard title={t("settings.language")} subtitle={t("settings.languageSubtitle")}>
           <div className="grid grid-cols-2 gap-3">
             <OptionButton
               icon={<span className="text-xs font-bold tracking-wide">EN</span>}

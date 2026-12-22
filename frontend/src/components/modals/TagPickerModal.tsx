@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslations } from 'next-intl';
-import { Check, Plus, Tags } from 'lucide-react';
+import { Check, Plus } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { apiClient } from '@/lib/api-client';
 import { Tag } from '@/types/tag';
@@ -71,7 +71,6 @@ export default function TagPickerModal({
       <Modal
         size="lg"
         onClose={onClose}
-        icon={<Tags />}
         title={t('add.selectTags')}
         description={blurayTitle}
         footer={
@@ -93,7 +92,7 @@ export default function TagPickerModal({
           {loading ? (
             <div className="flex flex-wrap gap-2">
               {Array.from({ length: 6 }, (_, i) => (
-                <div key={i} className="h-9 w-24 rounded-full bg-muted animate-pulse" />
+                <div key={i} className="h-11 sm:h-9 w-24 rounded-md bg-muted animate-pulse" />
               ))}
             </div>
           ) : (
@@ -107,19 +106,14 @@ export default function TagPickerModal({
                     type="button"
                     aria-pressed={active}
                     onClick={() => toggle(tag.id)}
-                    className="inline-flex items-center gap-2 h-9 px-3.5 rounded-full border text-sm font-medium transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring/40"
-                    style={
-                      active
-                        ? { backgroundColor: color, borderColor: color, color: '#fff' }
-                        : { backgroundColor: `${color}14`, borderColor: `${color}40` }
-                    }
+                    className="inline-flex items-center gap-2 h-11 sm:h-9 px-3 rounded-md bg-secondary text-secondary-foreground text-sm font-semibold hover:bg-border aria-pressed:bg-primary aria-pressed:text-primary-foreground transition-colors"
                   >
                     {active ? (
                       <Check className="w-3.5 h-3.5" strokeWidth={3} />
                     ) : (
-                      <span className="w-2 h-2 rounded-full" style={{ backgroundColor: color }} />
+                      <span className="w-2 h-4 rounded-[2px]" style={{ backgroundColor: color }} />
                     )}
-                    <span className={active ? '' : 'text-foreground'}>{tag.name}</span>
+                    {tag.name}
                   </button>
                 );
               })}
@@ -127,7 +121,7 @@ export default function TagPickerModal({
               <button
                 type="button"
                 onClick={() => setCreating(true)}
-                className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-full border border-dashed border-primary/50 text-sm font-medium text-primary hover:bg-primary/10 transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring/40"
+                className="inline-flex items-center gap-1.5 h-11 sm:h-9 px-3 rounded-md text-sm font-semibold text-primary hover:bg-accent transition-colors"
               >
                 <Plus className="w-4 h-4" />
                 {t('add.addNewTag')}

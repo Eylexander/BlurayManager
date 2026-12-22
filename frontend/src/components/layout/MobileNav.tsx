@@ -1,207 +1,95 @@
-'use client';
+"use client";
 
-import { usePathname } from 'next/navigation';
-import Link from 'next/link';
-import { useTranslations } from 'next-intl';
-import { useAuthStore } from '@/store/authStore';
-import { Home, BarChart3, Settings, Plus, Users, LogOut, MoreHorizontal, X, TagIcon, FileDown, LucideIcon } from 'lucide-react';
-import { useState } from 'react';
-import { ROUTES } from '@/hooks/useRouteProtection';
-import { GithubIcon } from '@/components/common';
+import { useState } from "react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { useTranslations } from "next-intl";
+import { CircleUserRound, Plus, Search, type LucideIcon } from "lucide-react";
+import { Modal } from "@/components/common";
+import { ROUTES } from "@/hooks/useRouteProtection";
+import { useAuthStore } from "@/store/authStore";
+import AccountLinks from "./AccountLinks";
+import { accountLinks, canAddTitles, isActivePath, mainLinks } from "./nav-links";
+import NavSearch from "./NavSearch";
 
-interface MobileLinkProps {
-  href: string;
-  icon: LucideIcon;
-  label: string;
-  onClick: () => void;
-}
+const tab =
+  "flex flex-1 flex-col items-center justify-center gap-1 min-w-0 h-16 text-[0.6875rem] font-semibold transition-colors";
 
-const MobileLink = ({ href, icon: Icon, label, onClick }: MobileLinkProps) => {
-  const t = useTranslations();
-  const pathname = usePathname();
-  
-  // Strict check for home, partial check for sub-routes
-  const active = href === '/dashboard' ? pathname === href : pathname.startsWith(href);
-  
-  const baseStyles = "flex items-center gap-4 px-4 py-3.5 rounded-2xl transition-all active:scale-95";
-  const activeStyles = "bg-primary/10 text-primary";
-  const idleStyles = "hover:bg-accent text-foreground/80";
-
-  return (
-    <Link
-      href={href}
-      onClick={onClick}
-      className={`${baseStyles} ${active ? activeStyles : idleStyles}`}
-    >
-      <Icon className={`w-5 h-5 ${active ? 'text-primary' : 'text-muted-foreground'}`} />
-      <span className="font-semibold text-sm">{t(label)}</span>
-    </Link>
-  );
-};
-
+/** Tab bar within thumb's reach, for phones and tablets. */
 export default function MobileNav() {
   const t = useTranslations();
-  const { user, logout } = useAuthStore();
-  const [showMenu, setShowMenu] = useState(false);
-  
-  const role = user?.role;
-  const isAdmin = role === 'admin';
-  const canModify = role === 'admin' || role === 'moderator';
-  const isGuest = role === 'guest';
+  const pathname = usePathname();
+  const { user } = useAuthStore();
+  const [open, setOpen] = useState<"search" | "account" | null>(null);
+  const close = () => setOpen(null);
+  const [collection, ...others] = mainLinks(user?.role);
 
-  const closeMenu = () => setShowMenu(false);
-
-  const handleLogout = () => {
-    setShowMenu(false);
-    logout();
+  const label = (Icon: LucideIcon, text: string) => (
+    <>
+      <Icon className="w-6 h-6" />
+      <span className="max-w-full px-1 truncate">{text}</span>
+    </>
+  );
+  const link = ({ href, label: key, icon }: (typeof others)[number]) => {
+    const active = !open && isActivePath(pathname, href);
+    return (
+      <Link
+        key={href}
+        href={href}
+        onClick={close}
+        aria-current={active ? "page" : undefined}
+        className={`${tab} ${active ? "text-primary" : "text-muted-foreground"}`}
+      >
+        {label(icon, t(`nav.${key}`))}
+      </Link>
+    );
   };
-
-  // Centralized Link Configuration
-  const navLinks = [
-    { 
-      href: ROUTES.DASHBOARD.HOME, 
-      label: 'nav.home', 
-      icon: Home, 
-      show: true 
-    },
-    { 
-      href: ROUTES.DASHBOARD.STATISTICS, 
-      label: 'nav.statistics', 
-      icon: BarChart3, 
-      show: !isGuest 
-    },
-    { 
-      href: ROUTES.DASHBOARD.SETTINGS, 
-      label: 'nav.settings', 
-      icon: Settings, 
-      show: !isGuest 
-    },
-    { 
-      href: ROUTES.DASHBOARD.USERS, 
-      label: 'nav.users', 
-      icon: Users, 
-      show: isAdmin 
-    },
-    { 
-      href: ROUTES.DASHBOARD.TAGS, 
-      label: 'nav.tags', 
-      icon: TagIcon, 
-      show: isAdmin 
-    },
-    { 
-      href: ROUTES.DASHBOARD.IMPORT_EXPORT, 
-      label: 'nav.importExport', 
-      icon: FileDown, 
-      show: isAdmin 
-    },
-  ];
+  const button = (panel: "search" | "account", icon: LucideIcon, text: string) => {
+    const active = open === panel || (panel === "account" && accountLinks(user?.role).some((l) => isActivePath(pathname, l.href)));
+    return (
+      <button
+        type="button"
+        onClick={() => setOpen(open === panel ? null : panel)}
+        aria-expanded={open === panel}
+        className={`${tab} ${active ? "text-primary" : "text-muted-foreground"}`}
+      >
+        {label(icon, text)}
+      </button>
+    );
+  };
 
   return (
     <>
-      {/* Backdrop with Blur */}
-      {showMenu && (
-        <div
-          className="lg:hidden fixed inset-0 bg-black/40 backdrop-blur-md z-60 transition-opacity duration-300"
-          onClick={closeMenu}
-        />
+      {open === "search" && (
+        <div className="lg:hidden fixed inset-0 z-60 bg-background overflow-y-auto overscroll-contain px-4 pt-[calc(env(safe-area-inset-top)+0.75rem)] pb-28 animate-fade-in">
+          <NavSearch sheet onDone={close} />
+        </div>
       )}
 
-      {/* Slide-up Drawer */}
-      <div
-        className={`lg:hidden fixed bottom-0 left-0 right-0 z-70 transition-transform duration-300 cubic-bezier(0.32, 0.72, 0, 1) ${
-          showMenu ? 'translate-y-0' : 'translate-y-full'
-        }`}
-      >
-        <div className="mx-6 mb-32 bg-card/95 backdrop-blur-xl rounded-4xl shadow-2xl border border-border overflow-hidden">
-          <div className="p-4 sm:p-8">
-            
-            {/* Header / User Profile */}
-            <div className="flex items-center gap-4 mb-6 px-2">
-              <div className="w-12 h-12 rounded-2xl brand-gradient flex items-center justify-center text-white shadow-lg shadow-primary/30">
-                <span className="text-lg font-bold">{user?.username?.charAt(0).toUpperCase()}</span>
-              </div>
-              <div className="flex-1">
-                <h3 className="text-base font-bold text-foreground leading-tight">{user?.username}</h3>
-                <p className="text-xs font-medium text-muted-foreground capitalize tracking-wider">{role}</p>
-              </div>
-            </div>
+      {open === "account" && (
+        <Modal onClose={close} title={user?.username} description={user && t(`users.${user.role}`)}>
+          <AccountLinks onNavigate={close} />
+        </Modal>
+      )}
 
-            {/* Navigation Links Grid */}
-            <div className="grid grid-cols-1 gap-2">
-              {navLinks
-                .filter(link => link.show)
-                .map((link) => (
-                  <MobileLink 
-                    key={link.href}
-                    {...link}
-                    onClick={closeMenu}
-                  />
-                ))}
-
-              <div className="my-1 border-t border-border" />
-
-              <button
-                onClick={handleLogout}
-                className="flex items-center justify-center gap-2 px-4 py-3 rounded-2xl border border-destructive/30 bg-destructive/5 text-destructive text-sm font-semibold transition-all active:scale-95 active:bg-destructive/15"
-              >
-                <LogOut className="w-4 h-4" />
-                {t('nav.logout')}
-              </button>
-            </div>
-
-            {/* Footer */}
-            <div className="mt-4 flex justify-center">
-              <a
-                href="https://github.com/Eylexander/BlurayManager"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="flex items-center gap-2 opacity-40 hover:opacity-100 transition-opacity"
-              >
-                <GithubIcon className="w-4 h-4" />
-                <span className="text-[10px] font-medium tracking-tight">Eylexander © {new Date().getFullYear()}</span>
-              </a>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* Floating Action Dock */}
-      <div className="lg:hidden fixed bottom-6 left-0 right-0 flex justify-center items-center z-80 pointer-events-none px-6">
-        <nav className="pointer-events-auto flex items-center bg-card/90 backdrop-blur-lg px-4 py-3 rounded-full shadow-[0_8px_32px_rgba(0,0,0,0.18)] border border-border gap-4">
-          
-          {/* Add Action (Only if permitted) */}
-          {!isGuest && canModify && (
-            <Link
-              href={ROUTES.DASHBOARD.ADD.ADD}
-              className="w-12 h-12 flex items-center justify-center bg-primary hover:bg-primary/90 text-white rounded-full transition-all active:scale-90 shadow-lg shadow-primary/40"
-            >
-              <Plus className="w-6 h-6" strokeWidth={2.5} />
-            </Link>
-          )}
-
-          {/* Vertical Divider (Only if Add button exists) */}
-          {!isGuest && canModify && (
-            <div className="w-px h-6 bg-border" />
-          )}
-
-          {/* Menu Toggle */}
-          <button
-            onClick={() => setShowMenu(!showMenu)}
-            className={`flex items-center gap-2 px-3 py-2 rounded-full transition-all active:scale-95 ${
-              showMenu ? 'text-primary' : 'text-foreground'
-            }`}
+      <nav className="lg:hidden fixed inset-x-0 bottom-0 z-70 flex items-center px-1 bg-card border-t border-border pb-[env(safe-area-inset-bottom)]">
+        {link(collection)}
+        {button("search", Search, t("common.search"))}
+        {canAddTitles(user?.role) && (
+          <Link
+            href={ROUTES.DASHBOARD.ADD.ADD}
+            onClick={close}
+            aria-label={t("nav.add")}
+            className="flex-1 grid place-items-center h-16"
           >
-            {showMenu ? (
-              <X className="w-6 h-6 animate-in fade-in zoom-in duration-300" />
-            ) : (
-              <MoreHorizontal className="w-6 h-6" />
-            )}
-            <span className="text-sm font-bold pr-1">
-              {showMenu ? t("common.close") : t("common.menu")}
+            <span className="grid place-items-center w-12 h-12 rounded-xl bg-primary text-primary-foreground active:scale-95 transition-transform">
+              <Plus className="w-6 h-6" strokeWidth={2.5} />
             </span>
-          </button>
-        </nav>
-      </div>
+          </Link>
+        )}
+        {others.map(link)}
+        {button("account", CircleUserRound, t("nav.account"))}
+      </nav>
     </>
   );
 }

@@ -1,17 +1,15 @@
 "use client";
 
-import { PageHeader } from "@/components/common";
 import { useEffect, useState, useMemo } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { usePathname, useRouter } from "next/navigation";
-import { BarChart3, Euro, Star, Film, Tv, Package, Clock, HardDrive, ArrowUpRight, Award, History, Layers, PieChart, Tag } from "lucide-react";
+import { Star } from "lucide-react";
 
 import { apiClient } from "@/lib/api-client";
 import useRouteProtection, { ROUTES } from "@/hooks/useRouteProtection";
 import { Statistics } from "@/types/statistics";
-import StatsCard from "@/components/common/StatsCard";
 import { getTitle } from "@/lib/bluray-utils";
-import { toSortedData, Panel, BarList, SplitBar, MetricCard, StatisticsSkeleton } from "./widgets";
+import { toSortedData, Panel, BarList, SplitBar, Fact, StatisticsSkeleton } from "./widgets";
 
 export default function StatisticsPage() {
   const t = useTranslations();
@@ -44,15 +42,15 @@ export default function StatisticsPage() {
   const typeData = useMemo(() => {
     if (!stats) return [];
     return [
-      { name: t("statistics.totalMovies"), value: stats.total_movies || 0, search: "type:movie" },
-      { name: t("statistics.totalSeasons"), value: stats.total_seasons || 0, search: "type:series" },
+      { name: t("nav.movies"), value: stats.total_movies || 0, search: "type:movie" },
+      { name: t("nav.series"), value: stats.total_series || 0, search: "type:series" },
     ];
   }, [stats, t]);
 
   if (loading) return <StatisticsSkeleton />;
 
   if (!stats)
-    return <div className="p-4 sm:p-8 text-center text-muted-foreground">{t("statistics.loadFailed")}</div>;
+    return <p className="py-24 text-center text-muted-foreground">{t("statistics.loadFailed")}</p>;
 
   const totalBlurays = stats.total_blurays || 0;
   const runtime = stats.total_runtime_minutes || 0;
@@ -69,45 +67,36 @@ export default function StatisticsPage() {
   ];
 
   return (
-    <div className="max-w-7xl mx-auto space-y-4 sm:space-y-6 pb-12">
-      <PageHeader icon={<BarChart3 />} title={t("statistics.title")} description={t("statistics.subtitle")} />
+    <div className="max-w-6xl mx-auto pt-2 space-y-16 sm:space-y-20">
+      <section>
+        <h1 className="font-display font-black text-7xl sm:text-9xl leading-[0.85]! mb-8">
+          {t("statistics.headline", { count: totalBlurays })}
+        </h1>
+        {totalBlurays > 0 && <SplitBar data={typeData} onSelect={(d) => d.search && searchFor(d.search)} />}
+      </section>
 
-      {/* Main KPI Row */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-        <StatsCard
-          title={t("statistics.totalBlurays")}
-          value={totalBlurays}
-          icon={<Package className="w-6 h-6 sm:w-8 sm:h-8" />}
-          color="blue"
+      <dl className="grid grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-10">
+        <Fact
+          label={t("statistics.totalRuntime")}
+          value={`${Math.floor(runtime / 60)}h`}
+          caption={t("statistics.nonstopPlayback", { value: (runtime / 1440).toFixed(1) })}
         />
-        <StatsCard
-          title={t("statistics.totalMovies")}
-          value={stats.total_movies || 0}
-          icon={<Film className="w-6 h-6 sm:w-8 sm:h-8" />}
-          color="purple"
+        <Fact
+          label={t("statistics.estimatedValue")}
+          value={`€${Math.round(stats.total_spent || 0).toLocaleString(locale)}`}
+          caption={t("statistics.estimatedValueSubtitle", { value: (stats.average_price || 0).toFixed(2) })}
         />
-        <StatsCard
-          title={t("statistics.totalSeasons")}
-          value={stats.total_seasons || 0}
-          icon={<Tv className="w-6 h-6 sm:w-8 sm:h-8" />}
-          color="pink"
+        <Fact label={t("statistics.averageRating")} value={(stats.average_rating || 0).toFixed(1)} />
+        <Fact label={t("statistics.totalSeasons")} value={stats.total_seasons || 0} />
+        <Fact label={t("statistics.totalEpisodes")} value={(stats.total_episodes || 0).toLocaleString(locale)} />
+        <Fact
+          label={t("statistics.dataStorage")}
+          value={t("statistics.terabytes", { value: ((stats.physical_storage_gb || 0) / 1024).toFixed(1) })}
         />
-        <StatsCard
-          title={t("statistics.averageRating")}
-          value={(stats.average_rating || 0).toFixed(1)}
-          icon={<Star className="w-6 h-6 sm:w-8 sm:h-8" />}
-          color="yellow"
-        />
-      </div>
+      </dl>
 
-      {/* Distributions */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-6">
-        <Panel
-          icon={<Layers />}
-          title={t("statistics.genreDistribution")}
-          subtitle={t("statistics.top8Genres")}
-          className={tagData.length === 0 ? "lg:col-span-2" : ""}
-        >
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-16">
+        <Panel title={t("statistics.genreDistribution")} className={tagData.length === 0 ? "lg:col-span-2" : ""}>
           <BarList
             data={genreData}
             total={totalBlurays}
@@ -118,7 +107,7 @@ export default function StatisticsPage() {
         </Panel>
 
         {tagData.length > 0 && (
-          <Panel icon={<Tag />} title={t("statistics.tagDistribution")} subtitle={t("statistics.topTags")}>
+          <Panel title={t("statistics.tagDistribution")}>
             <BarList
               data={tagData}
               total={totalBlurays}
@@ -129,121 +118,52 @@ export default function StatisticsPage() {
           </Panel>
         )}
 
-        <Panel
-          icon={<PieChart />}
-          title={t("statistics.contentTypeSplit")}
-          subtitle={t("statistics.moviesVsTvShows")}
-        >
-          <SplitBar data={typeData} onSelect={(d) => d.search && searchFor(d.search)} />
-          <p className="mt-auto pt-5 text-sm text-muted-foreground tabular-nums">
-            {t("statistics.splitSummary", {
-              series: stats.total_series || 0,
-              episodes: stats.total_episodes || 0,
-            })}
-          </p>
-        </Panel>
-      </div>
-
-      {/* Value, Storage & Runtime */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-6">
-        <div className="brand-gradient rounded-lg p-4 sm:p-6 text-white shadow-xs flex flex-col justify-between gap-4">
-          <div className="flex items-center gap-3">
-            <div className="grid place-items-center w-9 h-9 rounded-lg bg-white/15">
-              <Euro className="w-5 h-5" />
-            </div>
-            <h4 className="text-sm font-semibold text-white/80">{t("statistics.estimatedValue")}</h4>
-          </div>
-          <div>
-            <p className="text-3xl sm:text-4xl font-bold tracking-tight tabular-nums">
-              €{(stats.total_spent || 0).toFixed(2)}
-            </p>
-            <p className="mt-1 text-sm text-white/80 flex items-center">
-              <ArrowUpRight className="w-4 h-4 mr-1" />
-              {t("statistics.estimatedValueSubtitle", {
-                value: (stats.average_price || 0).toFixed(2),
-              })}
-            </p>
-          </div>
-        </div>
-
-        <MetricCard
-          icon={<HardDrive />}
-          label={t("statistics.dataStorage")}
-          value={`${(stats.physical_storage_gb || 0).toLocaleString()} GB`}
-          caption={t("statistics.digitalFootprint", {
-            value: ((stats.physical_storage_gb || 0) / 1024).toFixed(2),
-          })}
-        />
-
-        <MetricCard
-          icon={<Clock />}
-          label={t("statistics.totalRuntime")}
-          value={
-            <>
-              {Math.floor(runtime / 60)}
-              <span className="text-lg text-muted-foreground">h</span> {runtime % 60}
-              <span className="text-lg text-muted-foreground">m</span>
-            </>
-          }
-          caption={t("statistics.nonstopPlayback", { value: (runtime / 1440).toFixed(1) })}
-        />
-      </div>
-
-      {/* History & Highlights */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6 items-stretch">
-        <Panel icon={<History />} title={t("statistics.timelineMilestones")}>
-          <div className="flex-1 flex flex-col justify-around divide-y divide-border">
-            {milestones.map(({ label, item }) => (
-              <button
-                key={label}
-                onClick={() => openBluray(item?.id)}
-                disabled={!item}
-                className="group flex items-center justify-between gap-4 w-full text-left py-3 first:pt-0 last:pb-0"
-              >
-                <div className="min-w-0">
-                  <p className="text-xs font-bold uppercase tracking-wider text-muted-foreground">{label}</p>
-                  <p className="font-semibold truncate group-hover:text-primary transition-colors">
-                    {item ? getTitle(item, locale) : "—"}
-                  </p>
-                </div>
-                <span className="shrink-0 text-2xl sm:text-3xl font-black tabular-nums text-muted-foreground/70">
-                  {item?.release_year || ""}
-                </span>
-              </button>
-            ))}
-          </div>
-        </Panel>
-
-        <Panel icon={<Award />} title={t("statistics.topRated")}>
+        <Panel title={t("statistics.topRated")}>
           {stats.top_rated?.length ? (
-            <ol className="space-y-1">
-              {stats.top_rated.slice(0, 5).map((item, index) => (
+            <ol>
+              {stats.top_rated.slice(0, 5).map((item) => (
                 <li key={item.id}>
                   <button
                     onClick={() => openBluray(item.id)}
-                    className="group flex items-center gap-3 w-full text-left rounded-lg px-2 py-2 -mx-2 hover:bg-accent transition-colors"
+                    className="group flex items-baseline gap-4 w-full min-h-11 py-1.5 text-left"
                   >
-                    <span className="shrink-0 w-5 text-xs font-bold tabular-nums text-muted-foreground">
-                      {index + 1}
-                    </span>
-                    <span className="flex-1 min-w-0 font-medium truncate group-hover:text-primary transition-colors">
+                    <span className="flex-1 min-w-0 font-display text-3xl font-bold leading-none! truncate group-hover:text-primary transition-colors">
                       {getTitle(item, locale)}
                     </span>
-                    <span className="shrink-0 flex items-center gap-1 bg-yellow-500/10 px-2 py-1 rounded-md">
-                      <Star className="w-3 h-3 fill-yellow-400 text-yellow-400" />
-                      <span className="text-xs font-bold tabular-nums text-yellow-700 dark:text-yellow-500">
-                        {item.rating?.toFixed(1)}
-                      </span>
+                    <span className="shrink-0 flex items-center gap-1.5 font-semibold tabular-nums">
+                      <Star className="w-4 h-4 fill-current text-primary" />
+                      {item.rating?.toFixed(1)}
                     </span>
                   </button>
                 </li>
               ))}
             </ol>
           ) : (
-            <p className="flex-1 grid place-items-center py-8 text-sm text-muted-foreground">
-              {t("statistics.noData")}
-            </p>
+            <p className="text-muted-foreground">{t("statistics.noData")}</p>
           )}
+        </Panel>
+
+        <Panel title={t("statistics.timelineMilestones")}>
+          <div className="space-y-6">
+            {milestones.map(({ label, item }) => (
+              <button
+                key={label}
+                onClick={() => openBluray(item?.id)}
+                disabled={!item}
+                className="group flex items-end gap-5 w-full text-left"
+              >
+                <span className="shrink-0 font-display font-black text-7xl leading-[0.8]! tabular-nums">
+                  {item?.release_year || "-"}
+                </span>
+                <span className="min-w-0">
+                  <span className="block text-muted-foreground">{label}</span>
+                  <span className="block font-semibold truncate group-hover:text-primary transition-colors">
+                    {item ? getTitle(item, locale) : ""}
+                  </span>
+                </span>
+              </button>
+            ))}
+          </div>
         </Panel>
       </div>
     </div>

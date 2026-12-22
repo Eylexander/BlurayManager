@@ -2,7 +2,6 @@
 
 import { ReactNode, useCallback, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
-import { AlertTriangle, HelpCircle } from 'lucide-react';
 import { Modal } from './Modal';
 import { Button } from './Button';
 
@@ -45,8 +44,6 @@ export function useConfirm() {
       size="sm"
       onClose={() => settle(false)}
       title={options.title}
-      icon={options.danger ? <AlertTriangle /> : <HelpCircle />}
-      tone={options.danger ? 'danger' : 'primary'}
       footer={
         <>
           {/* Destructive actions default to Cancel so a stray Enter is harmless */}
@@ -59,7 +56,7 @@ export function useConfirm() {
         </>
       }
     >
-      {options.message && <p className="text-sm text-muted-foreground leading-relaxed">{options.message}</p>}
+      {options.message && <p className="text-muted-foreground">{options.message}</p>}
     </Modal>
   );
 

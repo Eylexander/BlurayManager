@@ -7,16 +7,11 @@ const nextConfig = {
   output: 'standalone',
   devIndicators: false,
   images: {
-    remotePatterns: [
-      {
-        protocol: 'https',
-        hostname: 'image.tmdb.org',
-      },
-      {
-        protocol: 'http',
-        hostname: 'localhost',
-      },
-    ],
+    loader: 'custom',
+    loaderFile: './src/lib/image-loader.ts',
+    // The widths TMDB serves
+    imageSizes: [92, 154, 185, 342],
+    deviceSizes: [500, 780, 1280],
   },
 }
 

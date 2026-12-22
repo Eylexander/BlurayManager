@@ -3,6 +3,7 @@ import { persist } from 'zustand/middleware';
 import Cookies from 'js-cookie';
 import type { AuthResponse, User, UserSettings } from '@/types/auth';
 import { apiClient } from '@/lib/api-client';
+import { clearCollectionCache } from '@/lib/collection-cache';
 
 // Migrate legacy short locale codes (e.g. "en", "fr") to full BCP-47 tags
 const LOCALE_MAP: Record<string, string> = {
@@ -66,6 +67,7 @@ export const useAuthStore = create<AuthState>()(
 
         logout: () => {
           Cookies.remove('auth_token');
+          clearCollectionCache();
           set({ user: null, token: null, isAuthenticated: false });
         },
 

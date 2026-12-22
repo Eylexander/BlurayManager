@@ -1,69 +1,90 @@
 "use client";
 
-import Image from "next/image";
+import { useRef, useState } from "react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { useRouter } from "next/navigation";
-import { User } from "lucide-react";
-import { useAuthStore } from "@/store/authStore";
+import { Plus } from "lucide-react";
+import { Wordmark } from "@/components/common";
+import { useClickOutside } from "@/hooks/useClickOutside";
 import { ROUTES } from "@/hooks/useRouteProtection";
+import { useAuthStore } from "@/store/authStore";
+import AccountLinks from "./AccountLinks";
+import { canAddTitles, isActivePath, mainLinks } from "./nav-links";
 import NavSearch from "./NavSearch";
 import NotificationsMenu from "./NotificationsMenu";
 
+/**
+ * Everything on one line on wide screens. On phones it only carries the name
+ * and notifications, and scrolls away: the tab bar does the rest.
+ */
 export default function Navbar() {
   const t = useTranslations();
-  const router = useRouter();
+  const pathname = usePathname();
   const { user } = useAuthStore();
-
-  const identity = (
-    <>
-      <User className="w-5 h-5" />
-      <div className="text-sm">
-        <div className="font-semibold text-foreground leading-tight">{user?.username}</div>
-        <div className="text-xs text-muted-foreground capitalize leading-tight">{user?.role}</div>
-      </div>
-    </>
-  );
+  const [accountOpen, setAccountOpen] = useState(false);
+  const accountRef = useRef<HTMLDivElement>(null);
+  useClickOutside(accountRef, () => setAccountOpen(false));
 
   return (
-    <nav className="fixed top-0 left-0 right-0 h-16 bg-card border-b border-border z-50">
-      <div className="h-full px-3 sm:px-6 flex items-center justify-between">
-        <button
-          onClick={() => router.push(ROUTES.DASHBOARD.HOME)}
-          className="flex items-center space-x-2 shrink-0 group cursor-pointer transition-all duration-200 active:scale-95 px-2 py-1 rounded-lg lg:hover:scale-[101%] lg:hover:bg-accent"
-          title={t("common.appName")}
-        >
-          <Image
-            src="/logo_small.png"
-            alt={t("common.appName")}
-            width={48}
-            height={48}
-            className="w-[40px] h-auto object-contain"
-          />
-          <h1 className="hidden sm:block text-base sm:text-2xl font-black italic text-foreground lg:group-hover:text-primary transition-colors">
-            {t("common.appName").toUpperCase()}
-          </h1>
-        </button>
+    <header className="relative lg:sticky top-0 z-50 bg-background pt-[env(safe-area-inset-top)]">
+      <div className="h-14 lg:h-18 px-4 sm:px-6 lg:px-10 flex items-center gap-6">
+        <Link href={ROUTES.DASHBOARD.HOME} aria-label={t("common.appName")} className="shrink-0 rounded-md">
+          <Wordmark className="text-2xl lg:text-[1.75rem] [&>svg]:text-primary" />
+        </Link>
 
-        <NavSearch />
-
-        <div className="flex items-center space-x-2 sm:space-x-4 shrink-0">
-          <NotificationsMenu />
-
-          {/* The shared guest account has no settings page */}
-          {user?.role === "guest" ? (
-            <div className="hidden sm:flex items-center space-x-2 px-3 py-2 rounded-lg bg-muted text-muted-foreground opacity-60">
-              {identity}
-            </div>
-          ) : (
-            <button
-              onClick={() => router.push(ROUTES.DASHBOARD.SETTINGS)}
-              className="hidden sm:flex items-center space-x-2 px-3 py-2 rounded-lg bg-muted hover:bg-primary/10 text-muted-foreground hover:text-foreground transition-all duration-200"
+        <nav className="hidden lg:flex items-center gap-1 -ml-1">
+          {mainLinks(user?.role).map(({ href, label }) => (
+            <Link
+              key={href}
+              href={href}
+              aria-current={isActivePath(pathname, href) ? "page" : undefined}
+              className="px-3 py-2 rounded-lg font-semibold text-muted-foreground hover:text-foreground aria-[current=page]:text-primary transition-colors"
             >
-              {identity}
-            </button>
+              {t(`nav.${label}`)}
+            </Link>
+          ))}
+        </nav>
+
+        <div className="hidden lg:block flex-1 max-w-xl ml-auto">
+          <NavSearch />
+        </div>
+
+        <div className="flex items-center gap-2 max-lg:ml-auto shrink-0">
+          {canAddTitles(user?.role) && (
+            <Link
+              href={ROUTES.DASHBOARD.ADD.ADD}
+              className="hidden lg:inline-flex items-center gap-2 h-10 px-4 rounded-lg bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 transition-colors"
+            >
+              <Plus className="w-4 h-4" />
+              {t("nav.add")}
+            </Link>
           )}
+          <NotificationsMenu />
+          <div ref={accountRef} className="hidden lg:block relative">
+            <button
+              type="button"
+              onClick={() => setAccountOpen(!accountOpen)}
+              onKeyDown={(e) => e.key === "Escape" && setAccountOpen(false)}
+              aria-expanded={accountOpen}
+              aria-label={t("nav.account")}
+              title={user?.username}
+              className="grid place-items-center w-10 h-10 rounded-full bg-secondary text-secondary-foreground font-bold hover:bg-border transition-colors"
+            >
+              {user?.username?.charAt(0).toUpperCase()}
+            </button>
+            {accountOpen && (
+              <div className="absolute right-0 top-full mt-2 w-64 p-2 rounded-xl bg-card shadow-[0_8px_32px_rgb(4_7_28/0.35)] animate-fade-in">
+                <p className="px-3 pt-2 pb-3">
+                  <span className="block font-semibold truncate">{user?.username}</span>
+                  <span className="block text-sm text-muted-foreground">{user && t(`users.${user.role}`)}</span>
+                </p>
+                <AccountLinks onNavigate={() => setAccountOpen(false)} />
+              </div>
+            )}
+          </div>
         </div>
       </div>
-    </nav>
+    </header>
   );
 }

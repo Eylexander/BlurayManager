@@ -70,7 +70,7 @@ export default function ContextMenu({ x, y, options, onClose }: ContextMenuProps
   return (
     <div
       ref={menuRef}
-      className="fixed z-100 min-w-[200px] bg-card text-card-foreground border border-border rounded-lg shadow-xl shadow-black/10 p-1 animate-in fade-in zoom-in-95 duration-100"
+      className="fixed z-100 min-w-[200px] bg-card text-card-foreground rounded-xl shadow-[0_8px_32px_rgb(4_7_28/0.35)] p-1.5 animate-fade-in"
       style={{
         left: `${position.x}px`,
         top: `${position.y}px`,
@@ -84,7 +84,7 @@ export default function ContextMenu({ x, y, options, onClose }: ContextMenuProps
               option.onClick();
               onClose();
             }}
-            className={`w-full px-3 py-2 rounded-md text-left text-sm flex items-center gap-3 transition-colors ${
+            className={`w-full px-3 min-h-11 sm:min-h-9 rounded-lg text-left text-sm flex items-center gap-3 transition-colors ${
               option.variant === 'danger'
                 ? 'text-destructive hover:bg-destructive/10'
                 : 'text-foreground/80 hover:bg-accent hover:text-foreground'

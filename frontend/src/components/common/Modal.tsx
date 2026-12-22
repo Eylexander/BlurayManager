@@ -6,12 +6,6 @@ import { useTranslations } from 'next-intl';
 import { X } from 'lucide-react';
 import { IconButton } from './IconButton';
 
-const tones = {
-  primary: 'bg-primary/10 text-primary',
-  danger: 'bg-destructive/10 text-destructive',
-  success: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400',
-} as const;
-
 const sizes = {
   sm: 'sm:max-w-sm',
   md: 'sm:max-w-md',
@@ -27,10 +21,6 @@ export interface ModalProps {
   onClose: () => void;
   title: ReactNode;
   description?: ReactNode;
-  /** Icon shown in a tinted tile next to the title */
-  icon?: ReactNode;
-  /** Colour of the icon tile */
-  tone?: keyof typeof tones;
   size?: keyof typeof sizes;
   footer?: ReactNode;
   /** Close when the backdrop is clicked (default true) */
@@ -47,8 +37,6 @@ export function Modal({
   onClose,
   title,
   description,
-  icon,
-  tone = 'primary',
   size = 'md',
   footer,
   dismissible = true,
@@ -102,7 +90,7 @@ export function Modal({
 
   return createPortal(
     <div
-      className="fixed inset-0 z-100 flex items-end sm:items-center justify-center sm:p-4 bg-black/60 backdrop-blur-xs animate-fade-in"
+      className="fixed inset-0 z-100 flex items-end sm:items-center justify-center sm:p-4 bg-[#04071c]/70 animate-fade-in"
       onMouseDown={(e) => {
         if (dismissible && e.target === e.currentTarget) onClose();
       }}
@@ -114,16 +102,11 @@ export function Modal({
         aria-labelledby={`${id}-title`}
         aria-describedby={description ? `${id}-description` : undefined}
         tabIndex={-1}
-        className={`w-full ${sizes[size]} max-h-[92vh] sm:max-h-[88vh] flex flex-col bg-card text-card-foreground border border-border rounded-t-2xl sm:rounded-xl shadow-2xl shadow-black/20 outline-hidden animate-dialog-in`}
+        className={`w-full ${sizes[size]} max-h-[92dvh] sm:max-h-[88dvh] flex flex-col bg-card text-card-foreground rounded-t-2xl sm:rounded-2xl outline-hidden animate-sheet-in sm:animate-dialog-in`}
       >
-        <div className="flex items-start gap-3 px-5 sm:px-6 pt-5 pb-4 border-b border-border">
-          {icon && (
-            <div className={`shrink-0 grid place-items-center w-10 h-10 rounded-lg [&_svg]:w-5 [&_svg]:h-5 ${tones[tone]}`}>
-              {icon}
-            </div>
-          )}
+        <div className="flex items-start gap-3 px-5 sm:px-6 pt-6 pb-3">
           <div className="flex-1 min-w-0">
-            <h2 id={`${id}-title`} className="text-lg font-semibold leading-tight text-foreground">
+            <h2 id={`${id}-title`} className="font-display text-3xl text-foreground">
               {title}
             </h2>
             {description && (
@@ -137,10 +120,10 @@ export function Modal({
           </IconButton>
         </div>
 
-        <div className="flex-1 overflow-y-auto px-5 sm:px-6 py-5">{children}</div>
+        <div className="flex-1 overflow-y-auto px-5 sm:px-6 py-3">{children}</div>
 
         {footer && (
-          <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2 sm:gap-3 px-5 sm:px-6 py-4 border-t border-border bg-muted/30 rounded-b-xl pb-[max(1rem,env(safe-area-inset-bottom))]">
+          <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2 sm:gap-3 px-5 sm:px-6 pt-3 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
             {footer}
           </div>
         )}

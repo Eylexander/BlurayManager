@@ -14,7 +14,6 @@
     "search": "Search",
     "selectAll": "Select All",
     "deselectAll": "Deselect All",
-    "searchResults": "Search Results",
     "clearSearch": "Clear search",
     "filter": "Filter",
     "close": "Close",
@@ -46,10 +45,10 @@
     "recentlyAdded": "Recently Added",
     "name": "Name (A-Z)",
     "releaseDate": "Release Date",
-    "rating": "Rating"
+    "rating": "Rating",
+    "sortBy": "Sort by"
   },
   "nav": {
-    "home": "Home",
     "movies": "Movies",
     "series": "Series",
     "statistics": "Statistics",
@@ -60,7 +59,10 @@
     "logout": "Logout",
     "register": "Register",
     "users": "Users",
-    "importExport": "Migration"
+    "importExport": "Migration",
+    "collection": "Collection",
+    "account": "Account",
+    "source": "Source code"
   },
   "auth": {
     "login": "Login",
@@ -153,15 +155,10 @@
     "languageSubtitle": "Select your preferred language"
   },
   "welcome": {
-    "greeting": "Welcome back, {username}!",
-    "guestGreeting": "Welcome to Bluray Manager!",
-    "subtitle": "The collection has {count} blurays",
-    "guestSubtitle": "The collection has {movies} movies and {seasons} seasons",
     "quickStats": "Quick Stats",
     "recentAdditions": "Recently Added",
     "viewAll": "View All",
-    "viewAllResults": "View all results for \"{searchQuery}\"",
-    "resultsFound": "{count} results found for \"{query}\""
+    "viewAllResults": "View all results for \"{searchQuery}\""
   },
   "notifications": {
     "title": "Notifications",
@@ -184,10 +181,9 @@
     "description": "Description",
     "synopsis": "Synopsis",
     "collectionInfo": "Collection Info",
-    "libraryInfo": "Library Information",
+    "libraryInfo": "Purchase",
     "releaseYear": "Release Year",
     "director": "Director",
-    "directedBy": "Directed by",
     "runtime": "Runtime",
     "purchasePrice": "Purchase Price",
     "purchaseDate": "Purchase Date",
@@ -220,7 +216,6 @@
     "searchForDirector": "Search for director: {director}",
     "searchForGenre": "Search for genre: {genre}",
     "searchForTag": "Search for tag: {tag}",
-    "searchForType": "Search for type: {type}",
     "searchForYear": "Search for year: {year}",
     "refreshFromTmdb": "Refresh from TMDB",
     "openInJellyfin": "Find in Jellyfin",
@@ -231,7 +226,8 @@
     "viewDetails": "View details",
     "deleteTitle": "Delete “{title}”?",
     "deleteWarning": "It will be removed from the collection. This can't be undone.",
-    "loadError": "Failed to load item details"
+    "loadError": "Failed to load item details",
+    "seasonMissing": "missing"
   },
   "bluray": {
     "title": "Title",
@@ -292,10 +288,6 @@
     "noSeasonsForSeries": "No seasons found for this series"
   },
   "statistics": {
-    "title": "Collection Statistics",
-    "subtitle": "Detailed overview of your bluray collection",
-    "totalBlurays": "Total Blurays",
-    "totalMovies": "Movies",
     "totalSeries": "Series",
     "totalSeasons": "Seasons",
     "totalEpisodes": "Episodes",
@@ -306,8 +298,8 @@
     "oldest": "Oldest",
     "newest": "Newest",
     "topRated": "Top Rated",
-    "genreDistribution": "Genre Distribution",
-    "tagDistribution": "Tag Distribution",
+    "genreDistribution": "Genres",
+    "tagDistribution": "Tags",
     "yearDistribution": "Release Year Distribution",
     "physicalVolume": "Physical Volume",
     "shelfSpace": "Approx. shelf space needed",
@@ -315,22 +307,18 @@
     "digitalSpace": "TB digital space",
     "totalRuntime": "Total Runtime",
     "daysOfContent": "days of content",
-    "contentTypeSplit": "Content Type Split",
-    "moviesVsTvShows": "Movies vs. TV Shows",
     "estimatedValue": "Estimated Value",
     "estimatedValueSubtitle": "Avg. €{value} per unit",
-    "digitalFootprint": "{value} TB Digital Footprint",
-    "nonstopPlayback": "{value} Days of nonstop playback",
-    "timelineMilestones": "Timeline Milestones",
+    "nonstopPlayback": "{value} days without stopping",
+    "timelineMilestones": "Oldest and newest",
     "oldestBluray": "Oldest Bluray",
     "newestBluray": "Newest Bluray",
-    "top8Genres": "Top Genres in the Collection",
     "loadFailed": "Failed to load statistics",
     "noData": "Nothing to show yet",
-    "topTags": "Most used tags in the collection",
-    "splitSummary": "{series} series · {episodes} episodes",
     "showGenre": "Show {genre} titles",
-    "showTag": "Show blurays tagged {tag}"
+    "showTag": "Show blurays tagged {tag}",
+    "headline": "{count, plural, one {# bluray} other {# blurays}}",
+    "terabytes": "{value} TB"
   },
   "add": {
     "title": "Add to Collection",
@@ -475,6 +463,11 @@
     "batchFailed": "{count, plural, one {# barcode could not be added, it stays in the list} other {# barcodes could not be added, they stay in the list}}"
   },
   "tags": {
+    "untagged": "{count, plural, =0 {every title has one} one {# title without a tag} other {# titles without a tag}}",
+    "movies": "{count, plural, one {# movie} other {# movies}}",
+    "series": "{count, plural, one {# series} other {# series}}",
+    "unused": "Not used yet",
+    "createdOn": "Created {date}",
     "manageTags": "Manage Tags",
     "createTag": "Create Tag",
     "editTag": "Edit Tag",
@@ -638,5 +631,27 @@
     "barcodeRequired": "Barcode is required.",
     "barcodeRateLimited": "Too many barcode lookups, retry in a few seconds.",
     "barcodeLookupFailed": "The barcode lookup service failed."
+  },
+  "shelf": {
+    "label": "Your shelf",
+    "surprise": "Surprise me",
+    "all": "All",
+    "seasons": "{count, plural, one {# season} other {# seasons}}",
+    "gridView": "Covers",
+    "listView": "Spines",
+    "searchPlaceholder": "Title, director, genre…",
+    "found": "{count, plural, =0 {Nothing found} one {# title} other {# titles}}",
+    "noMatch": "Nothing on the shelf matches. Try fewer words, or part of the title.",
+    "loadError": "The collection couldn't be loaded.",
+    "retry": "Try again",
+    "emptyTitle": "The shelf is empty",
+    "emptyDescription": "Scan the barcode of a case, or look up its title, and it will stand here."
+  },
+  "billing": {
+    "directedBy": "directed by",
+    "releasedIn": "released in",
+    "runs": "runs",
+    "rated": "rated",
+    "genres": "filed under"
   }
 }

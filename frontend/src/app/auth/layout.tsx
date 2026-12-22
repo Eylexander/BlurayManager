@@ -1,42 +1,38 @@
-'use client';
+import { LogoMark } from '@/components/common/Logo';
 
-import { useTranslations } from 'next-intl';
-import Image from 'next/image';
+// Widths of the blank cases, in pixels; the wide ones are box sets
+const CASES = [30, 30, 44, 30, 30, 30, 58, 30, 30, 36, 30, 30, 30, 50, 30, 30, 30, 30, 40, 30];
 
 export default function AuthLayout({ children }: { children: React.ReactNode }) {
-  const t = useTranslations();
-
   return (
-    <div className="relative min-h-screen flex items-center justify-center bg-background px-4 py-10 overflow-hidden">
-      {/* Soft brand glow behind the card */}
-      <div
-        aria-hidden
-        className="pointer-events-none absolute left-1/2 top-1/3 -translate-x-1/2 -translate-y-1/2 w-160 h-160 rounded-full bg-primary/10 blur-3xl"
-      />
-      <div className="relative max-w-md w-full animate-in">
-        <div className="flex justify-center mb-8">
-          <Image
-            src="/logo.png"
-            alt={t('common.appName')}
-            width={960}
-            height={960}
-            className="dark:hidden w-[180px] lg:w-[220px] object-contain"
-            priority
-          />
-          <Image
-            src="/logo_dark.png"
-            alt={t('common.appName')}
-            width={960}
-            height={960}
-            className="hidden dark:block w-[180px] lg:w-[220px] object-contain"
-            priority
-          />
-        </div>
-
-        <div className="card p-6 sm:p-8 shadow-lg shadow-black/5">
-          {children}
+    <div className="min-h-dvh flex flex-col lg:grid lg:grid-cols-[1.2fr_1fr] bg-background">
+      {/* The printed logo over a shelf still waiting for its covers. Plain
+          CSS: there is nothing to download before signing in. */}
+      <div className="relative flex flex-col justify-between gap-6 lg:gap-12 overflow-hidden bg-brand text-white pt-[calc(env(safe-area-inset-top)+1.75rem)] lg:pt-14">
+        <p className="px-6 lg:px-14 flex items-end gap-3 lg:gap-6">
+          <span className="font-display font-black italic text-6xl sm:text-7xl lg:text-[clamp(6rem,11vw,12rem)] leading-[0.82]!">
+            Bluray
+            <br />
+            Manager
+          </span>
+          <LogoMark className="self-start h-14 sm:h-16 lg:h-[clamp(5rem,9.5vw,10rem)] w-auto shrink-0" />
+        </p>
+        <div aria-hidden className="flex items-end gap-[3px] pl-6 lg:pl-14 border-b-12 border-white/20">
+          {CASES.map((width, i) => (
+            <span
+              key={i}
+              style={{ width }}
+              className={`shrink-0 h-20 lg:h-[34vh] rounded-t-case border-t-10 lg:border-t-18 border-white/40 ${
+                i % 5 === 1 ? 'bg-white/25' : i % 3 === 0 ? 'bg-white/15' : 'bg-white/20'
+              } ${i === 9 ? 'ml-4 lg:ml-12 origin-bottom-left -rotate-10' : ''}`}
+            />
+          ))}
         </div>
       </div>
+
+      <main className="flex-1 flex justify-center lg:items-center px-6 py-8 lg:py-14">
+        <div className="w-full max-w-sm">{children}</div>
+      </main>
     </div>
   );
 }

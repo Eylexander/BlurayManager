@@ -4,9 +4,8 @@ import { useEffect, useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
 import { useAuthStore } from "@/store/authStore";
 import Navbar from "@/components/layout/Navbar";
-import Sidebar from "@/components/layout/Sidebar";
 import MobileNav from "@/components/layout/MobileNav";
-import { LoaderCircle } from "@/components/common/LoaderCircle";
+import { Loader } from "@/components/common/Loader";
 import { ROUTES } from "@/hooks/useRouteProtection";
 
 const noopSubscribe = () => () => {};
@@ -45,18 +44,16 @@ export default function DashboardLayout({
   // A persisted session renders the app (and the page's skeletons) right
   // away while checkAuth revalidates it; a failed check logs out and redirects.
   if (!hydrated || !isAuthenticated) {
-    return <LoaderCircle />;
+    return <Loader />;
   }
 
   return (
-    <div className="min-h-screen w-full bg-background">
+    <div className="min-h-screen bg-background">
       <Navbar />
-      <div className="flex w-full overflow-x-hidden">
-        <Sidebar />
-        <main className="flex-1 w-full overflow-x-hidden p-4 sm:p-6 ml-0 lg:ml-64 mt-16 pb-24 lg:pb-6">
-          {children}
-        </main>
-      </div>
+      {/* Pages may bleed past the padding with negative margins */}
+      <main className="overflow-x-clip px-4 sm:px-6 lg:px-10 pb-[calc(7rem+env(safe-area-inset-bottom))] lg:pb-16">
+        {children}
+      </main>
       <MobileNav />
     </div>
   );

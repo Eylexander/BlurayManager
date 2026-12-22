@@ -14,13 +14,19 @@
 }
 
 @theme {
-  --font-sans: var(--font-inter), system-ui, sans-serif;
+  --font-sans: var(--font-body), system-ui, sans-serif;
+  /* Extra condensed: spines, titles and figures. Use through `font-display`. */
+  --font-condensed: var(--font-spine), 'Arial Narrow', sans-serif;
 
   --color-background: hsl(var(--background));
   --color-foreground: hsl(var(--foreground));
 
   --color-primary: hsl(var(--primary));
   --color-primary-foreground: hsl(var(--primary-foreground));
+
+  /* The plastic of the case. The logo blue, the same in both themes; carries
+     white. `primary` turns pale in the dark theme so blue text stays legible. */
+  --color-brand: #0020e6;
 
   --color-secondary: hsl(var(--secondary));
   --color-secondary-foreground: hsl(var(--secondary-foreground));
@@ -41,14 +47,18 @@
   --color-input: hsl(var(--input));
   --color-ring: hsl(var(--ring));
 
-  --radius-lg: var(--radius);
-  --radius-md: calc(var(--radius) - 2px);
-  --radius-sm: calc(var(--radius) - 4px);
+  /* Corners follow the object: a case is nearly square, a control is eased,
+     a sheet is round. */
+  --radius-case: 3px;
+  --radius-sm: 0.25rem;
+  --radius-md: 0.5rem;
+  --radius-lg: 0.625rem;
+  --radius-xl: 0.875rem;
+  --radius-2xl: 1.25rem;
 
   --animate-fade-in: fade-in 0.2s ease-out;
-  --animate-dialog-in: dialog-in 0.2s cubic-bezier(0.16, 1, 0.3, 1);
-  --animate-slide-in: slide-in 0.3s ease-out;
-  --animate-slide-up: slide-up 0.3s ease-out;
+  --animate-dialog-in: dialog-in 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+  --animate-sheet-in: sheet-in 0.3s cubic-bezier(0.16, 1, 0.3, 1);
   --animate-shimmer: shimmer 2s infinite linear;
   --animate-grow-x: grow-x 0.6s cubic-bezier(0.16, 1, 0.3, 1) both;
   --animate-scan-line: scan-line 1.8s ease-in-out infinite alternate;
@@ -58,208 +68,137 @@
   --breakpoint-4xl: 2400px;
 
   @keyframes fade-in {
-    0% {
+    from {
       opacity: 0;
-    }
-    100% {
-      opacity: 1;
     }
   }
   @keyframes dialog-in {
-    0% {
+    from {
       opacity: 0;
       transform: translateY(12px) scale(0.98);
     }
-    100% {
-      opacity: 1;
-      transform: translateY(0) scale(1);
-    }
   }
-  @keyframes slide-in {
-    0% {
-      transform: translateX(-100%);
-    }
-    100% {
-      transform: translateX(0);
-    }
-  }
-  @keyframes slide-up {
-    0% {
-      transform: translateY(20px);
-      opacity: 0;
-    }
-    100% {
-      transform: translateY(0);
-      opacity: 1;
+  @keyframes sheet-in {
+    from {
+      transform: translateY(100%);
     }
   }
   @keyframes shimmer {
-    0% {
-      background-position: -200% 0;
-    }
-    100% {
+    from {
       background-position: 200% 0;
+    }
+    to {
+      background-position: -200% 0;
     }
   }
   @keyframes grow-x {
-    0% {
+    from {
       transform: scaleX(0);
-    }
-    100% {
-      transform: scaleX(1);
     }
   }
   @keyframes scan-line {
-    0% {
+    from {
       top: 0%;
     }
-    100% {
+    to {
       top: calc(100% - 2px);
     }
   }
 }
 
-/*
-  The default border color has changed to `currentcolor` in Tailwind CSS v4,
-  so we've added these compatibility styles to make sure everything still
-  looks the same as it did with Tailwind CSS v3.
-
-  If we ever want to remove these styles, we need to add an explicit border
-  color utility to any element that depends on these defaults.
-*/
 @layer base {
   *,
   ::after,
   ::before,
   ::backdrop,
   ::file-selector-button {
-    border-color: var(--color-gray-200, currentcolor);
+    border-color: hsl(var(--border));
   }
 }
 
+/* A flat tonal surface: told apart from the page by its tone alone */
 @utility card {
-  @apply rounded-lg border border-border bg-card text-card-foreground shadow-xs;
+  @apply rounded-xl bg-card text-card-foreground;
 }
 
 @utility input {
-  @apply w-full min-h-[44px] sm:min-h-0 px-4 py-2 rounded-lg border border-input bg-card text-foreground placeholder:text-muted-foreground transition-colors duration-200 focus:outline-hidden focus:ring-2 focus:ring-ring/40 focus:border-primary;
+  @apply w-full min-h-11 px-3.5 py-2 rounded-lg border border-input bg-card text-foreground placeholder:text-muted-foreground transition-colors duration-150 focus:outline-hidden focus:ring-2 focus:ring-ring/40 focus:border-primary;
 }
 
-@utility brand-gradient {
-  /* Hero banner fill, from the brand blue into a deep indigo */
-  background-image: linear-gradient(
-    135deg,
-    hsl(var(--primary)) 0%,
-    hsl(252 70% 45%) 100%
-  );
+@utility font-display {
+  font-family: var(--font-condensed);
+  font-weight: 800;
+  line-height: 0.95;
 }
 
-@utility text-balance {
-  text-wrap: balance;
-}
-
-@utility text-gradient {
-  @apply bg-clip-text text-transparent;
-  background-image: linear-gradient(
-    135deg,
-    hsl(var(--primary)) 0%,
-    hsl(252 80% 65%) 100%
-  );
-}
-
-@utility glow-primary {
-  box-shadow: 0 0 20px -4px hsl(var(--primary) / 0.4);
-}
-
-@utility noise {
-  /* Subtle paper grain for large surfaces */
-  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
-}
-
-@utility animate-in {
-  animation: enter 0.3s ease-out;
-}
-
-@utility custom-scrollbar {
+@utility hide-scrollbar {
+  scrollbar-width: none;
   &::-webkit-scrollbar {
-    width: 6px;
-  }
-  &::-webkit-scrollbar-thumb {
-    @apply bg-white/20 rounded-full;
-  }
-}
-
-@utility hide-scrollbar-mobile {
-  @media (max-width: 640px) {
-    scrollbar-width: none;
-    &::-webkit-scrollbar {
-      display: none;
-    }
+    display: none;
   }
 }
 
 @layer base {
-  /* Design tokens (HSL channels, consumed as hsl(var(--x) / alpha) by
-     tailwind.config.ts). Same system as eylexander.fr, with the primary set
-     to the Bluray Manager logo blue. */
+  /* One ink. Everything the app prints is the logo's blue at different
+     strengths; any other colour on screen comes from a cover or a tag.
+     HSL channels, consumed as hsl(var(--x) / alpha) by the theme above. */
   :root {
-    /* Core: warm, paper-like light theme */
-    --background: 40 40% 96%;
-    --foreground: 220 15% 15%;
+    color-scheme: light;
 
-    /* Primary: the logo's electric blue */
+    --background: 230 60% 97%;
+    --foreground: 234 75% 15%;
+
     --primary: 232 100% 45%;
     --primary-foreground: 0 0% 100%;
 
-    --secondary: 40 30% 92%;
-    --secondary-foreground: 220 15% 25%;
+    --secondary: 231 60% 93%;
+    --secondary-foreground: 234 60% 24%;
 
-    --muted: 40 25% 90%;
-    --muted-foreground: 220 10% 42%;
+    --muted: 231 50% 92%;
+    --muted-foreground: 231 28% 40%;
 
-    --card: 40 33% 98%;
-    --card-foreground: 220 15% 15%;
+    --card: 0 0% 100%;
+    --card-foreground: 234 75% 15%;
 
-    --accent: 40 30% 92%;
-    --accent-foreground: 220 15% 25%;
+    --accent: 231 70% 94%;
+    --accent-foreground: 234 75% 15%;
 
-    --border: 40 20% 86%;
-    --input: 40 20% 86%;
+    --border: 231 40% 87%;
+    --input: 231 26% 70%;
     --ring: 232 100% 45%;
 
-    --destructive: 0 72% 51%;
-    --destructive-foreground: 0 0% 98%;
-
-    --radius: 0.75rem;
+    --destructive: 350 80% 42%;
+    --destructive-foreground: 0 0% 100%;
   }
 
   .dark {
-    /* Core: deep, cool obsidian */
-    --background: 228 15% 9%;
-    --foreground: 210 20% 98%;
+    color-scheme: dark;
 
-    /* Lifted so it keeps contrast on the dark surfaces */
-    --primary: 230 100% 66%;
-    --primary-foreground: 0 0% 100%;
+    --background: 233 72% 14%;
+    --foreground: 230 100% 96%;
 
-    --secondary: 228 14% 13%;
-    --secondary-foreground: 210 20% 85%;
+    /* The ink turns pale on navy and carries navy text */
+    --primary: 229 100% 80%;
+    --primary-foreground: 233 80% 13%;
 
-    --muted: 228 12% 16%;
-    --muted-foreground: 220 15% 65%;
+    --secondary: 232 52% 25%;
+    --secondary-foreground: 230 100% 94%;
 
-    --card: 228 14% 11%;
-    --card-foreground: 210 20% 98%;
+    --muted: 232 52% 25%;
+    --muted-foreground: 230 55% 79%;
 
-    --accent: 228 14% 15%;
-    --accent-foreground: 210 20% 98%;
+    --card: 233 60% 19%;
+    --card-foreground: 230 100% 96%;
 
-    --border: 228 14% 18%;
-    --input: 228 14% 18%;
-    --ring: 230 100% 66%;
+    --accent: 232 50% 27%;
+    --accent-foreground: 230 100% 96%;
 
-    --destructive: 0 68% 55%;
-    --destructive-foreground: 0 0% 98%;
+    --border: 232 44% 31%;
+    --input: 231 36% 48%;
+    --ring: 229 100% 80%;
+
+    --destructive: 352 100% 76%;
+    --destructive-foreground: 350 80% 12%;
   }
 
   html {
@@ -271,39 +210,37 @@
 
   body {
     @apply bg-background text-foreground antialiased;
-    font-feature-settings: "rlig" 1, "calt" 1;
   }
 
-  ::-webkit-scrollbar {
-    width: 8px;
-    height: 8px;
+  h1,
+  h2 {
+    text-wrap: balance;
   }
-  ::-webkit-scrollbar-track {
-    @apply bg-transparent;
+
+  button:not(:disabled),
+  [role='button'],
+  summary {
+    cursor: pointer;
   }
-  ::-webkit-scrollbar-thumb {
-    @apply bg-border rounded-full;
+
+  /* One focus treatment for everything reachable by keyboard */
+  :focus-visible {
+    outline: 2px solid hsl(var(--ring));
+    outline-offset: 2px;
   }
-  ::-webkit-scrollbar-thumb:hover {
-    @apply bg-muted-foreground/40;
+
+  @media (pointer: fine) {
+    * {
+      scrollbar-color: hsl(var(--input)) transparent;
+    }
   }
 
   ::selection {
     @apply bg-primary/25 text-foreground;
   }
 
+  /* iOS zooms into inputs with a font size under 16px */
   @media (max-width: 640px) {
-    h1 {
-      @apply text-2xl;
-    }
-    h2 {
-      @apply text-xl;
-    }
-    h3 {
-      @apply text-lg;
-    }
-
-    /* iOS zooms into inputs with a font size under 16px */
     input,
     textarea,
     select {
@@ -312,14 +249,232 @@
   }
 }
 
-@keyframes enter {
-  from {
-    opacity: 0;
-    transform: translateY(10px);
+/* ---------------------------------------------------------------- The case
+
+   A Blu-ray case with two printed faces, the cover and the spine, assembled
+   in 3D. `.case` takes the size of its cover; the spine closes its left side.
+
+     --cover-w / --case-h   size of the cover
+     --spine-w              thickness
+*/
+@layer components {
+  .case {
+    position: relative;
+    display: block;
+    width: var(--cover-w);
+    height: var(--case-h);
+    transform-style: preserve-3d;
   }
-  to {
-    opacity: 1;
-    transform: translateY(0);
+
+  .case-cover,
+  .case-spine {
+    position: absolute;
+    inset-block: 0;
+    overflow: hidden;
+    border-radius: var(--radius-case);
+    backface-visibility: hidden;
+    background: hsl(var(--muted));
+  }
+
+  .case-cover {
+    inset-inline: 0;
+    transform: translateZ(calc(var(--spine-w) / 2));
+  }
+
+  .case-spine {
+    left: calc(50% - var(--spine-w) / 2);
+    width: var(--spine-w);
+    transform: rotateY(-90deg) translateZ(calc(var(--cover-w) / 2));
+  }
+
+  /* What a spine looks like: a band of blue plastic, then a slice of the
+     cover darkened enough for white type. Also used flat, without the 3D. */
+  .spine-print {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    color: #fff;
+    background: var(--color-brand);
+  }
+  .spine-print > img {
+    position: absolute;
+    inset: 1.125rem 0 0;
+    width: 100%;
+    height: calc(100% - 1.125rem);
+    object-fit: cover;
+    filter: brightness(0.64) saturate(1.4);
+  }
+  .spine-print > .spine-title {
+    position: relative;
+    flex: 1;
+    min-height: 0;
+    margin-top: 1.625rem;
+    writing-mode: vertical-rl;
+    text-align: center;
+    font-family: var(--font-condensed);
+    font-weight: 700;
+    font-size: 1.125rem;
+    line-height: 1;
+    letter-spacing: 0.01em;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  /* French spines are printed bottom to top */
+  :lang(fr) .spine-print > .spine-title {
+    transform: rotate(180deg);
+  }
+  .spine-print > .spine-foot {
+    position: relative;
+    padding-block: 0.375rem 0.5rem;
+    font-family: var(--font-condensed);
+    font-weight: 700;
+    font-size: 0.8125rem;
+    line-height: 1;
+  }
+
+  /* The one entrance of the detail page: the case turns to face you */
+  .case-turn {
+    transform: perspective(70rem) rotateY(18deg);
+    animation: case-turn 0.9s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  @keyframes case-turn {
+    from {
+      transform: perspective(70rem) translateZ(calc(var(--cover-w) / -2)) rotateY(90deg);
+    }
+  }
+
+  /* -------------------------------------------------------------- The shelf
+
+     A horizontal scroller of cases standing spine out. The one crossing the
+     middle turns to show its cover while its neighbours slide aside.
+
+     The turn is a scroll-driven animation: transforms only, on the
+     compositor, so it stays smooth however busy the main thread is. Browsers
+     without view timelines turn the active case with a transition.
+
+     A closed case looks exactly like a flat spine, so cases far from the
+     middle are drawn flat ([data-flat]). Every 3D case is a set of layers,
+     and a phone can't rebuild fifty of them at each step of a swipe.
+  */
+  .shelf {
+    --cover-w: calc(var(--case-h) * 2 / 3);
+    /* Corrections for the perspective, measured from 160 to 245px covers.
+       Turned, the open case leans left of the middle. The cases before it
+       show a sliver of their cover while those after don't, so both sides
+       shift to leave equal gaps. */
+    --lean: calc(var(--cover-w) * 0.0225 + 4.3px);
+    --sliver: calc(var(--cover-w) * 0.0916 - 16px);
+    --push-before: calc(var(--cover-w) / -2 - 1rem - var(--sliver));
+    --push-after: calc(var(--cover-w) / 2 + 1rem - var(--sliver));
+    /* Distance from the middle over which a case turns. Less than the
+       thinnest spine, so the neighbours of the open case are fully closed. */
+    --reach: 30px;
+
+    display: flex;
+    gap: 6px;
+    padding: 3.5rem 50% 0;
+    overflow-x: auto;
+    overflow-y: hidden;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x mandatory;
+  }
+
+  .shelf-slot {
+    position: relative;
+    flex: none;
+    width: var(--spine-w);
+    height: var(--case-h);
+    scroll-snap-align: center;
+  }
+
+  .shelf .case {
+    position: absolute;
+    left: calc(50% - var(--cover-w) / 2);
+    transform: perspective(60rem) translateX(var(--push-before)) translateZ(calc(var(--cover-w) / -2)) rotateY(90deg);
+    transition: transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  .shelf-slot[data-side='after'] .case {
+    transform: perspective(60rem) translateX(var(--push-after)) translateZ(calc(var(--cover-w) / -2)) rotateY(90deg);
+  }
+  .shelf-slot[data-side='active'] {
+    z-index: 1;
+  }
+  .shelf-slot[data-side='active'] .case {
+    transform: perspective(60rem) translateX(var(--lean)) translateZ(1.5rem) rotateY(16deg);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    @supports (animation-timeline: view()) and (animation-range: cover 0% cover 100%) {
+      .shelf-slot {
+        view-timeline: --slot inline;
+      }
+      .shelf .case {
+        transition: none;
+        animation: case-pass linear both;
+        animation-timeline: --slot;
+        animation-range: cover calc(50% - var(--reach)) cover calc(50% + var(--reach));
+      }
+    }
+
+    /* On first load the spines rise into place, from the middle outwards */
+    .shelf-arrive .shelf-slot {
+      animation: spine-rise 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+      animation-delay: calc(var(--from-middle) * 22ms);
+    }
+  }
+
+  .shelf-slot[data-flat] .case {
+    transform: translateX(var(--push-before));
+    transform-style: flat;
+    transition: none;
+    animation: none;
+    /* Its box is as wide as a cover and lies over other spines */
+    pointer-events: none;
+  }
+  .shelf-slot[data-flat][data-side='after'] .case {
+    transform: translateX(var(--push-after));
+  }
+  .shelf-slot[data-flat] .case-spine {
+    transform: none;
+    pointer-events: auto;
+  }
+  .shelf-slot[data-flat] .case-cover {
+    display: none;
+  }
+
+  @keyframes case-pass {
+    0% {
+      transform: perspective(60rem) translateX(var(--push-after)) translateZ(calc(var(--cover-w) / -2)) rotateY(90deg);
+    }
+    50% {
+      transform: perspective(60rem) translateX(var(--lean)) translateZ(1.5rem) rotateY(16deg);
+    }
+    100% {
+      transform: perspective(60rem) translateX(var(--push-before)) translateZ(calc(var(--cover-w) / -2)) rotateY(90deg);
+    }
+  }
+  @keyframes spine-rise {
+    from {
+      opacity: 0;
+      translate: 0 2.5rem;
+    }
+  }
+
+  /* Waiting: a case is pulled from the row and pushed back */
+  .loader-spine {
+    animation: spine-pull 1.2s ease-in-out infinite;
+    animation-delay: calc(var(--i) * 0.12s);
+  }
+  @keyframes spine-pull {
+    0%,
+    50%,
+    100% {
+      transform: none;
+    }
+    25% {
+      transform: translateY(-35%);
+    }
   }
 }
 

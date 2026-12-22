@@ -34,21 +34,23 @@ export default function ToasterProvider() {
       toastOptions={{
         duration: 3000,
         style: {
-          background: '#363636',
-          color: '#fff',
+          background: 'hsl(var(--foreground))',
+          color: 'hsl(var(--background))',
+          borderRadius: 'var(--radius-lg)',
+          fontWeight: 600,
         },
         success: {
           duration: 3000,
           iconTheme: {
-            primary: '#10b981',
-            secondary: '#fff',
+            primary: 'hsl(var(--background))',
+            secondary: 'hsl(var(--foreground))',
           },
         },
         error: {
           duration: 4000,
           iconTheme: {
-            primary: '#ef4444',
-            secondary: '#fff',
+            primary: 'hsl(var(--background))',
+            secondary: 'hsl(var(--foreground))',
           },
         },
       }}

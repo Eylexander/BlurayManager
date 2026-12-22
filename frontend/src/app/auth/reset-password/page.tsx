@@ -39,7 +39,7 @@ function ResetPasswordForm() {
 
   if (!token) {
     return (
-      <p className="text-center text-muted-foreground">
+      <p className="text-muted-foreground">
         {t("auth.resetLinkMissing")}{" "}
         <Link href={ROUTES.AUTH.FORGOT_PASSWORD} className="text-primary font-medium">
           {t("auth.forgotPassword")}
@@ -49,7 +49,7 @@ function ResetPasswordForm() {
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-4 sm:space-y-6">
+    <form onSubmit={handleSubmit} className="space-y-5">
       <Input
         label={t("auth.newPassword")}
         revealable
@@ -87,8 +87,8 @@ export default function ResetPasswordPage() {
   return (
     <>
       <div className="mb-6">
-        <h3 className="text-2xl font-bold text-center">{t("auth.resetPassword")}</h3>
-        <p className="text-sm text-muted-foreground text-center mt-2">
+        <h1 className="font-display text-5xl">{t("auth.resetPassword")}</h1>
+        <p className="mt-2 text-muted-foreground">
           {t("auth.setNewPassword")}
         </p>
       </div>
@@ -98,7 +98,7 @@ export default function ResetPasswordPage() {
         <ResetPasswordForm />
       </Suspense>
 
-      <div className="mt-6 text-center">
+      <div className="mt-6">
         <Link href={ROUTES.AUTH.LOGIN} className="text-sm text-primary font-medium">
           {t("auth.backToLogin")}
         </Link>

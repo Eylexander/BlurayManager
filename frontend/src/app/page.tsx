@@ -5,7 +5,7 @@ import { useRouter, usePathname } from "next/navigation";
 import { useAuthStore } from "@/store/authStore";
 import useRouteProtection, { ROUTES } from "@/hooks/useRouteProtection";
 import { apiClient } from "@/lib/api-client";
-import { LoaderCircle } from "@/components/common/LoaderCircle";
+import { Loader } from "@/components/common/Loader";
 
 export default function Home() {
   const router = useRouter();
@@ -48,5 +48,5 @@ export default function Home() {
     }
   }, [isAuthenticated, checking, router]);
 
-  return <LoaderCircle />;
+  return <Loader />;
 }

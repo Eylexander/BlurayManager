@@ -3,15 +3,16 @@ export const TAG_COLORS = [
   '#8B5CF6', '#EC4899', '#6366F1', '#14B8A6',
 ];
 
-/** Coloured tag pill, shared wherever a tag is displayed. */
+/**
+ * Tag label, shared wherever a tag is displayed. The user's colour fills the
+ * edge while the name stays in ink, so any colour is readable in both themes.
+ */
 export function TagChip({ name, color, className = '' }: { name: string; color?: string; className?: string }) {
-  const c = color || TAG_COLORS[0];
   return (
     <span
-      className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium border ${className}`}
-      style={{ backgroundColor: `${c}1f`, borderColor: `${c}59`, color: c }}
+      className={`inline-flex items-center gap-2 h-8 pr-3 overflow-hidden rounded-md bg-secondary text-sm font-medium text-secondary-foreground ${className}`}
     >
-      <span className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: c }} />
+      <span aria-hidden className="self-stretch w-1.5" style={{ backgroundColor: color || TAG_COLORS[0] }} />
       {name}
     </span>
   );

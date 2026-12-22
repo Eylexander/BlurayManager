@@ -3,8 +3,9 @@
 // Only literal keys are checked: t("a.b") or, for useTranslations("ns"), tNs("key").
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
+import { fileURLToPath } from "node:url";
 
-const root = new URL("..", import.meta.url).pathname;
+const root = fileURLToPath(new URL("..", import.meta.url));
 const locales = ["en-US", "fr-FR"];
 const messages = Object.fromEntries(
   locales.map((l) => [l, JSON.parse(readFileSync(join(root, "messages", `${l}.json`), "utf8"))]),

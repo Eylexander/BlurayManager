@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { useTranslations } from 'next-intl';
-import { Lock, Mail, Save, Shield, User as UserIcon, UserPlus, UserCog } from 'lucide-react';
+import { Lock, Mail, Save, Shield, User as UserIcon } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { apiClient, getApiError } from '@/lib/api-client';
 import { User } from '@/types/auth';
@@ -73,7 +73,6 @@ export default function UserFormModal({ user, onClose, onSaved }: UserFormModalP
   return (
     <Modal
       onClose={onClose}
-      icon={user ? <UserCog /> : <UserPlus />}
       title={user ? t('users.editUser') : t('users.createUser')}
       description={user?.email}
       footer={

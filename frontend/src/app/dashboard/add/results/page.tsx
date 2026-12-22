@@ -3,25 +3,18 @@
 import { useState, useEffect } from "react";
 import { useRouter, usePathname, useSearchParams } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
-import Image from "next/image";
 import toast from "react-hot-toast";
 import useRouteProtection, { ROUTES } from "@/hooks/useRouteProtection";
 import { apiClient, getApiError } from "@/lib/api-client";
-import {
-  Film,
-  ChevronLeft,
-  Check,
-  Calendar,
-  Clock,
-  Star,
-  List,
-} from "lucide-react";
+import { ArrowLeft, Check } from "lucide-react";
 import { TMDBDetails } from "@/types/tmdb";
 import type { MediaType } from "@/types/bluray";
 import { Button, Skeleton } from "@/components/common";
+import Billing, { type Credit } from "@/components/bluray/Billing";
+import { Cover } from "@/components/bluray/Case";
 import SeasonGrid from "@/components/bluray/SeasonGrid";
 import { buildBlurayFromTMDB, extractYear } from "@/lib/tmdb-utils";
-import { getTitle } from "@/lib/bluray-utils";
+import { formatRuntime, getTitle } from "@/lib/bluray-utils";
 
 
 export default function AddResultsPage() {
@@ -130,162 +123,86 @@ export default function AddResultsPage() {
 
   if (loading || !details) {
     return (
-      <div className="max-w-5xl mx-auto px-4 sm:px-6 pt-8 space-y-8" aria-busy>
-        <Skeleton className="h-9 w-40 rounded-full" />
-        <div className="card p-6 sm:p-10 flex flex-col lg:flex-row gap-8 lg:gap-12">
-          <Skeleton className="w-full sm:w-64 aspect-2/3 mx-auto lg:mx-0 rounded-3xl" />
-          <div className="flex-1 space-y-4">
-            <Skeleton className="h-12 w-3/4" />
-            <div className="flex gap-3">
-              <Skeleton className="h-7 w-20 rounded-full" />
-              <Skeleton className="h-7 w-24 rounded-full" />
-            </div>
-            <Skeleton className="h-4 w-full" />
-            <Skeleton className="h-4 w-full" />
-            <Skeleton className="h-4 w-2/3" />
-          </div>
+      <div className="max-w-5xl mx-auto pt-16 lg:grid lg:grid-cols-[auto_1fr] lg:gap-14" aria-busy>
+        <Skeleton className="mx-auto w-46 sm:w-60 aspect-2/3 rounded-case" />
+        <div className="pt-8 lg:pt-0 space-y-4">
+          <Skeleton className="h-14 w-3/4" />
+          <Skeleton className="h-6 w-1/2" />
+          <Skeleton className="h-24 w-full" />
         </div>
       </div>
     );
   }
 
-  const displayTitle = (language === "fr-FR" && details.fr?.title) || details.title || details.name || "";
+  const isFrench = language === "fr-FR";
+  const displayTitle = (isFrench && details.fr?.title) || details.title || details.name || "";
+  const overview = (isFrench && details.fr?.overview) || details.overview;
+  const genres = (isFrench && details.fr?.genres) || details.genres || [];
+  const releaseYear = extractYear(details.release_date || details.first_air_date);
+
+  const credits: Credit[] = [];
+  if (details.director) credits.push({ lead: t("billing.directedBy"), value: details.director });
+  if (releaseYear) credits.push({ lead: t("billing.releasedIn"), value: releaseYear });
+  if (details.runtime) credits.push({ lead: t("billing.runs"), value: formatRuntime(details.runtime) });
+  if (details.vote_average) credits.push({ lead: t("billing.rated"), value: `${details.vote_average.toFixed(1)} / 10` });
+  if (genres.length > 0) credits.push({ lead: t("billing.genres"), value: genres.map((g) => g.name).join(", ") });
+
+  const seasons = (details.seasons ?? [])
+    .filter((s) => s.season_number > 0)
+    .map((s) => ({ number: s.season_number, episode_count: s.episode_count, year: extractYear(s.air_date) }));
 
   return (
-    <div className="relative min-h-screen overflow-hidden">
-      <div className="relative z-10 max-w-5xl mx-auto px-4 sm:px-6 pt-8 space-y-8">
-        {/* Navigation */}
-        <button
-          onClick={() => router.back()}
-          className="flex items-center gap-2 px-4 py-2 text-sm font-medium text-muted-foreground hover:text-foreground hover:bg-accent rounded-full transition-all border border-border"
-        >
-          <ChevronLeft className="w-4 h-4" />
-          <span>{t("add.backToResults")}</span>
-        </button>
+    <div className="max-w-5xl mx-auto">
+      <Button variant="ghost" inline onClick={() => router.back()} icon={<ArrowLeft />} className="-ml-4 mt-2">
+        {t("add.backToResults")}
+      </Button>
 
-        {/* Main Content Card */}
-        <div className="bg-card backdrop-blur-2xl rounded-[2.5rem] border border-border overflow-hidden shadow-2xl">
-          <div className="p-6 sm:p-10">
-            <div className="flex flex-col lg:flex-row gap-8 lg:gap-12">
-              {/* Poster Section */}
-              <div className="shrink-0 w-full sm:w-64 mx-auto lg:mx-0">
-                <div className="relative aspect-2/3 rounded-3xl overflow-hidden shadow-[0_20px_50px_rgba(0,0,0,0.5)] border border-border group">
-                  {details.poster_path ? (
-                    <Image
-                      src={`https://image.tmdb.org/t/p/w500${details.poster_path}`}
-                      alt={displayTitle}
-                      fill
-                      className="object-cover transition-transform duration-700 group-hover:scale-105"
-                    />
-                  ) : (
-                    <div className="w-full h-full bg-border flex items-center justify-center">
-                      <Film className="w-12 h-12 text-muted-foreground" />
-                    </div>
-                  )}
-                </div>
-              </div>
-
-              {/* Info Section */}
-              <div className="flex-1 space-y-4 sm:space-y-6">
-                <div>
-                  <h1 className="text-3xl sm:text-5xl font-extrabold text-foreground tracking-tight mb-4">
-                    {displayTitle}
-                  </h1>
-
-                  <div className="flex flex-wrap gap-4 text-sm font-medium">
-                    <span className="flex items-center gap-1.5 px-3 py-1 bg-muted rounded-full border border-border">
-                      <Calendar className="w-4 h-4 text-primary" />
-                      {details.release_date?.split("-")[0] ||
-                        details.first_air_date?.split("-")[0]}
-                    </span>
-                    {details.runtime && (
-                      <span className="flex items-center gap-1.5 px-3 py-1 bg-muted rounded-full border border-border">
-                        <Clock className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
-                        {details.runtime} {t("add.minutes")}
-                      </span>
-                    )}
-                    {details.vote_average != null && details.vote_average > 0 && (
-                      <span className="flex items-center gap-1.5 px-3 py-1 bg-yellow-500/10 text-yellow-600 dark:text-yellow-500 rounded-full border border-yellow-500/20">
-                        <Star className="w-4 h-4 fill-current" />
-                        {details.vote_average.toFixed(1)}
-                      </span>
-                    )}
-                  </div>
-                </div>
-
-                <p className="text-foreground/80 text-lg leading-relaxed line-clamp-4 hover:line-clamp-none sm:line-clamp-none transition-all cursor-default">
-                  {language === "fr-FR" && details.fr?.overview
-                    ? details.fr.overview
-                    : details.overview}
-                </p>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-4 border-t border-border">
-                  {details.director && (
-                    <div className="space-y-1">
-                      <p className="text-xs uppercase tracking-widest text-muted-foreground font-bold">
-                        {t("add.director")}
-                      </p>
-                      <p className="text-foreground font-medium">
-                        {details.director}
-                      </p>
-                    </div>
-                  )}
-                  {details.genres && details.genres.length > 0 && (
-                    <div className="space-y-1">
-                      <p className="text-xs uppercase tracking-widest text-muted-foreground font-bold">
-                        {t("add.genres")}
-                      </p>
-                      <p className="text-foreground font-medium">
-                        {language === "fr-FR" && details.fr?.genres
-                          ? details.fr.genres.map((g) => g.name).join(", ")
-                          : details.genres.map((g) => g.name).join(", ")}
-                      </p>
-                    </div>
-                  )}
-                </div>
-              </div>
-            </div>
-
-            {/* Season Selection - Only for Series */}
-            {type === "series" && details.seasons && (
-              <div className="mt-12 space-y-4 sm:space-y-6">
-                <div className="flex items-center gap-3">
-                  <List className="w-5 h-5 text-primary" />
-                  <h3 className="text-xl font-bold text-foreground">
-                    {t("add.selectSeasons")}
-                  </h3>
-                </div>
-
-                <SeasonGrid
-                  seasons={details.seasons
-                    .filter((s) => s.season_number > 0)
-                    .map((s) => ({ number: s.season_number, episode_count: s.episode_count, year: extractYear(s.air_date) }))}
-                  isSelected={(n) => selectedSeasons.includes(n)}
-                  onToggle={toggleSeason}
-                  className="md:grid-cols-4 lg:grid-cols-5"
-                />
-              </div>
-            )}
-
-            {/* Action Footer */}
-            <div className="mt-12 flex flex-col sm:flex-row gap-4">
-              <Button
-                size="lg"
-                onClick={handleSubmit}
-                loading={submitting}
-                loadingText={t("add.adding")}
-                disabled={type === "series" && selectedSeasons.length === 0}
-                icon={<Check />}
-                className="flex-1"
-              >
-                {t("add.addToCollection")}
-              </Button>
-              <Button size="lg" variant="secondary" onClick={() => router.push(ROUTES.DASHBOARD.HOME)}>
-                {t("common.cancel")}
-              </Button>
-            </div>
-          </div>
+      <div className="mt-4 lg:grid lg:grid-cols-[auto_1fr] lg:gap-14">
+        <div className="relative mx-auto w-46 sm:w-60 aspect-2/3 overflow-hidden rounded-case bg-muted">
+          <Cover
+            src={details.poster_path ? `https://image.tmdb.org/t/p/w500${details.poster_path}` : undefined}
+            title={displayTitle}
+            alt={displayTitle}
+            sizes="240px"
+            eager
+          />
         </div>
+
+        <div className="min-w-0 pt-8 lg:pt-0">
+          <h1 className="font-display font-black text-6xl sm:text-7xl leading-[0.88]! wrap-break-word">{displayTitle}</h1>
+          <Billing credits={credits} className="mt-5" />
+          {overview && <p className="mt-6 max-w-[65ch] text-lg leading-relaxed">{overview}</p>}
+        </div>
+      </div>
+
+      {type === "series" && seasons.length > 0 && (
+        <section className="mt-12">
+          <h2 className="mb-5 font-display text-4xl">{t("add.selectSeasons")}</h2>
+          <SeasonGrid
+            seasons={seasons}
+            isSelected={(n) => selectedSeasons.includes(n)}
+            onToggle={toggleSeason}
+            className="md:grid-cols-4 lg:grid-cols-5"
+          />
+        </section>
+      )}
+
+      {/* Stays within reach above the tab bar while choosing seasons */}
+      <div className="sticky bottom-[calc(4rem+env(safe-area-inset-bottom))] lg:bottom-0 z-10 flex gap-3 mt-10 py-4 bg-background">
+        <Button
+          size="lg"
+          onClick={handleSubmit}
+          loading={submitting}
+          loadingText={t("add.adding")}
+          disabled={type === "series" && selectedSeasons.length === 0}
+          icon={<Check />}
+          className="flex-1 sm:flex-none"
+        >
+          {t("add.addToCollection")}
+        </Button>
+        <Button size="lg" variant="secondary" inline onClick={() => router.push(ROUTES.DASHBOARD.HOME)}>
+          {t("common.cancel")}
+        </Button>
       </div>
     </div>
   );

@@ -10,7 +10,7 @@ import { Camera, CameraOff, Keyboard, Layers, Plus, Search, ScanBarcode, X, Arro
 import useRouteProtection, { ROUTES } from "@/hooks/useRouteProtection";
 import { apiClient, getApiError } from "@/lib/api-client";
 import { buildBlurayFromTMDB, parseProductTitle } from "@/lib/tmdb-utils";
-import { Button, Field, IconButton, LoaderCircle, PageHeader } from "@/components/common";
+import { Button, Field, IconButton, Loader, PageHeader } from "@/components/common";
 
 type Tab = "camera" | "manual";
 
@@ -213,8 +213,8 @@ export default function AddScanPage() {
         setTab(value);
         if (value !== "camera") stopCamera();
       }}
-      className={`flex-1 flex items-center justify-center gap-2 h-9 rounded-md text-sm font-medium transition-colors [&_svg]:w-4 [&_svg]:h-4 ${
-        tab === value ? "bg-card text-foreground shadow-xs" : "text-muted-foreground hover:text-foreground"
+      className={`flex-1 flex items-center justify-center gap-2 h-11 sm:h-9 rounded-md text-sm font-semibold transition-colors [&_svg]:w-4 [&_svg]:h-4 ${
+        tab === value ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground"
       }`}
     >
       {icon}
@@ -223,27 +223,26 @@ export default function AddScanPage() {
   );
 
   return (
-    <div className="max-w-3xl mx-auto pb-12 space-y-4 sm:space-y-6">
+    <div className="max-w-3xl mx-auto space-y-4 sm:space-y-6">
       <PageHeader
-        icon={<ScanBarcode />}
         title={t("barcode.title")}
         description={t("barcode.subtitle")}
         actions={
-          <Button variant="secondary" onClick={() => router.back()} icon={<ArrowLeft />}>
+          <Button variant="secondary" inline onClick={() => router.back()} icon={<ArrowLeft />}>
             {t("common.back")}
           </Button>
         }
       />
 
       <div className="card p-3 sm:p-4 space-y-4">
-        <div role="tablist" className="flex p-0.5 rounded-lg bg-muted">
+        <div role="tablist" className="flex p-0.5 rounded-lg bg-secondary">
           {tabButton("camera", <Camera />, t("barcode.camera"))}
-          {tabButton("manual", <Keyboard />, t("barcode.manualEntry"))}
+          {tabButton("manual", <Keyboard />, t("barcode.enterManually"))}
         </div>
 
         {busy ? (
           <div className="py-6 text-center">
-            <LoaderCircle inline />
+            <Loader inline />
             <p className="-mt-6 text-sm text-muted-foreground">{busy}</p>
             {progress && (
               <div className="mt-4 mx-auto max-w-xs h-2 rounded-full bg-muted overflow-hidden">
@@ -256,18 +255,18 @@ export default function AddScanPage() {
           </div>
         ) : tab === "camera" ? (
           cameraOn ? (
-            <div className="relative w-full aspect-video rounded-lg overflow-hidden bg-black">
+            <div className="relative w-full aspect-4/3 sm:aspect-video rounded-lg overflow-hidden bg-black">
               <video ref={videoRef} className="w-full h-full object-cover" muted playsInline />
               {!cameraReady && (
                 <div className="absolute inset-0 grid place-items-center bg-black/60">
-                  <LoaderCircle inline />
+                  <Loader inline />
                 </div>
               )}
               {cameraReady && (
                 // Viewfinder with a sweeping scan line
                 <div className="absolute inset-0 grid place-items-center pointer-events-none">
                   <div className="relative w-4/5 h-3/5 rounded-lg border-2 border-white/30 shadow-[0_0_0_100vmax_rgb(0_0_0/0.35)] overflow-hidden">
-                    <div className="absolute inset-x-0 h-0.5 bg-primary shadow-[0_0_12px_2px_hsl(var(--primary))] animate-scan-line" />
+                    <div className="absolute inset-x-0 h-0.5 bg-white animate-scan-line" />
                   </div>
                 </div>
               )}
@@ -284,14 +283,12 @@ export default function AddScanPage() {
             </div>
           ) : (
             <div className="py-10 flex flex-col items-center text-center gap-4">
-              <div
-                className={`grid place-items-center w-16 h-16 rounded-full ${
-                  cameraError ? "bg-destructive/10 text-destructive" : "bg-primary/10 text-primary"
-                }`}
-              >
-                {cameraError ? <CameraOff className="w-7 h-7" /> : <Camera className="w-7 h-7" />}
-              </div>
-              <p className={`text-sm max-w-xs ${cameraError ? "text-destructive" : "text-muted-foreground"}`}>
+              {cameraError ? (
+                <CameraOff className="w-10 h-10 text-destructive" />
+              ) : (
+                <ScanBarcode className="w-16 h-16 text-primary" strokeWidth={1.25} />
+              )}
+              <p className={`max-w-xs ${cameraError ? "text-destructive" : "text-muted-foreground"}`}>
                 {cameraError ? t("barcode.cameraError") : t("barcode.turnOnCameraDesc")}
               </p>
               <Button onClick={startCamera} icon={<Camera />}>
@@ -311,7 +308,7 @@ export default function AddScanPage() {
                 onChange={(e) => setManualInput(e.target.value.replace(/\D/g, ""))}
                 placeholder="883929106646"
                 maxLength={13}
-                className="input h-12 text-center text-lg font-mono tracking-widest"
+                className="input h-12 text-center text-lg tabular-nums tracking-widest"
                 autoFocus
               />
             </Field>
@@ -327,7 +324,7 @@ export default function AddScanPage() {
         )}
 
         {/* Batch mode */}
-        <label className="flex items-center gap-3 p-3 rounded-lg border border-border cursor-pointer hover:bg-accent/50 transition-colors">
+        <label className="flex items-center gap-3 p-3 rounded-lg cursor-pointer hover:bg-accent transition-colors">
           <Layers className="w-4 h-4 text-muted-foreground shrink-0" />
           <span className="flex-1 min-w-0">
             <span className="block text-sm font-medium text-foreground">{t("barcode.batchMode")}</span>
@@ -343,7 +340,7 @@ export default function AddScanPage() {
           />
           <span
             aria-hidden
-            className="relative w-10 h-6 shrink-0 rounded-full bg-muted border border-border transition-colors peer-checked:bg-primary peer-checked:border-primary peer-focus-visible:ring-2 peer-focus-visible:ring-ring/40 after:absolute after:top-0.5 after:left-0.5 after:w-[18px] after:h-[18px] after:rounded-full after:bg-white after:shadow-sm after:transition-transform peer-checked:after:translate-x-4"
+            className="relative w-10 h-6 shrink-0 rounded-full bg-muted border border-input transition-colors peer-checked:bg-primary peer-checked:border-primary peer-focus-visible:ring-2 peer-focus-visible:ring-ring/40 after:absolute after:top-0.5 after:left-0.5 after:w-[18px] after:h-[18px] after:rounded-full after:bg-foreground peer-checked:after:bg-primary-foreground after:transition-transform peer-checked:after:translate-x-4"
           />
         </label>
       </div>
@@ -367,7 +364,7 @@ export default function AddScanPage() {
             {batch.map((code, index) => (
               <li key={code} className="flex items-center gap-3 py-2">
                 <span className="w-6 text-xs text-muted-foreground tabular-nums">{batch.length - index}</span>
-                <span className="flex-1 font-mono text-sm tracking-wider">{code}</span>
+                <span className="flex-1 tabular-nums tracking-wider">{code}</span>
                 <IconButton
                   label={t("common.delete")}
                   variant="danger"

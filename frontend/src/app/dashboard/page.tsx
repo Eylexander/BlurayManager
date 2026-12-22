@@ -1,363 +1,195 @@
 "use client";
 
-import { useEffect, useState, useCallback, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
-import { Film, Tv, X, LayoutGrid, List } from "lucide-react";
+import { LayoutGrid, Plus, Rows3, X } from "lucide-react";
 import { useAuthStore } from "@/store/authStore";
-import { apiClient } from "@/lib/api-client";
-import { Bluray } from "@/types/bluray";
-import { SimplifiedStatistics } from "@/types/statistics";
 import BlurayCard from "@/components/bluray/BlurayCard";
 import BlurayListItem from "@/components/bluray/BlurayListItem";
-import StatsCard from "@/components/common/StatsCard";
+import Shelf, { ShelfSkeleton } from "@/components/bluray/Shelf";
 import SortDropdown, { type SortOption } from "@/components/common/SortDropdown";
-import { BlurayCardSkeleton, BlurayRowSkeleton, Skeleton } from "@/components/common";
-import { getTitle } from "@/lib/bluray-utils";
-import useRouteProtection from "@/hooks/useRouteProtection";
+import { BlurayCardSkeleton, BluraySpineSkeleton, Button } from "@/components/common";
+import { collectionCache } from "@/lib/collection-cache";
+import { useCollection, useShelf } from "@/hooks/useCollection";
+import useRouteProtection, { ROUTES } from "@/hooks/useRouteProtection";
 
+const GRID =
+  "grid grid-cols-3 gap-x-3 gap-y-5 sm:grid-cols-4 sm:gap-x-5 sm:gap-y-7 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-7 2xl:grid-cols-8 3xl:grid-cols-10 4xl:grid-cols-12";
+const PILE = "flex flex-col gap-[3px]";
 
-const GRID_CLASSES =
-  "w-full grid grid-cols-1 vsm:grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6 3xl:grid-cols-7 4xl:grid-cols-8 auto-rows-max gap-4 sm:gap-6 sm:p-4 md:p-2";
+const searchHref = (query: string) => `${ROUTES.DASHBOARD.HOME}?search=${encodeURIComponent(query)}`;
 
 export default function DashboardPage() {
   const t = useTranslations();
-  const pathname = usePathname();
-  const { user, viewMode, setViewMode } = useAuthStore();
-  const searchParams = useSearchParams();
-  const searchQuery = searchParams.get("search") || "";
   const locale = useLocale() as "en-US" | "fr-FR";
-
-  const [recentBlurays, setRecentBlurays] = useState<Bluray[]>([]);
-  const [stats, setStats] = useState<SimplifiedStatistics>();
-  const [loading, setLoading] = useState(true);
+  const pathname = usePathname();
+  const search = useSearchParams().get("search")?.trim() ?? "";
+  const { user, viewMode, setViewMode } = useAuthStore();
   const [sortBy, setSortBy] = useState<SortOption>("recent");
-  const [loadingMore, setLoadingMore] = useState(false);
-  const [hasMore, setHasMore] = useState(true);
-  const [page, setPage] = useState(0);
-  const ITEMS_PER_PAGE = 32;
-  const observerTarget = useRef<HTMLDivElement>(null);
+  const { items, total, loading, failed, hasMore, showMore, refresh, stats } = useCollection(search, sortBy, locale);
+  const shelf = useShelf(stats?.total_blurays, locale);
+  const canAdd = user?.role === "admin" || user?.role === "moderator";
 
-  // Use route protection
   useRouteProtection(pathname);
 
-  // Initial data fetch
-  const fetchData = useCallback(async () => {
-    setLoading(true);
-    try {
-      let bluraysData;
-
-      // Use search API if there's a search query
-      if (searchQuery) {
-        bluraysData = await apiClient.searchBlurays(searchQuery, 0, 100);
-        setHasMore(false);
-      } else {
-        bluraysData = await apiClient.getSimplifiedBlurays({
-          limit: ITEMS_PER_PAGE,
-          skip: 0,
-        });
-        setHasMore(bluraysData.length === ITEMS_PER_PAGE);
-      }
-
-      const statsData = await apiClient.getSimplifiedStatistics();
-      setStats(statsData);
-      setRecentBlurays(bluraysData);
-      setPage(1);
-    } catch (error) {
-      console.error("Failed to fetch dashboard data:", error);
-    } finally {
-      setLoading(false);
-    }
-  }, [searchQuery]);
-
-  // Load more items for infinite scroll
-  const loadMoreItems = useCallback(async () => {
-    if (loadingMore || !hasMore || searchQuery) return;
-
-    setLoadingMore(true);
-    try {
-      const moreBlurays = await apiClient.getSimplifiedBlurays({
-        limit: ITEMS_PER_PAGE,
-        skip: page * ITEMS_PER_PAGE,
-      });
-
-      if (moreBlurays.length < ITEMS_PER_PAGE) {
-        setHasMore(false);
-      }
-
-      if (moreBlurays.length > 0) {
-        setRecentBlurays((prev) => [...prev, ...moreBlurays]);
-        setPage((prev) => prev + 1);
-      }
-    } catch (error) {
-      console.error("Failed to load more blurays:", error);
-    } finally {
-      setLoadingMore(false);
-    }
-  }, [loadingMore, hasMore, searchQuery, page]);
-
-  // Fetch initial data when search changes
+  // Infinite scroll
+  const endRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- data fetch on mount
-    fetchData();
-  }, [fetchData]);
+    const end = endRef.current;
+    if (!end || !hasMore) return;
+    const observer = new IntersectionObserver(([entry]) => entry.isIntersecting && showMore(), {
+      rootMargin: "800px",
+    });
+    observer.observe(end);
+    return () => observer.disconnect();
+  }, [hasMore, showMore]);
 
-  // Set up Intersection Observer for infinite scroll
-  useEffect(() => {
-    const target = observerTarget.current;
-    if (!target || searchQuery) return;
+  // The three ways to split the collection; a search of anything else replaces them
+  const tabs = [
+    { label: t("shelf.all"), count: stats?.total_blurays, query: "" },
+    { label: t("nav.movies"), count: stats?.total_movies, query: "type:movie" },
+    { label: t("nav.series"), count: stats?.total_series, query: "type:series" },
+  ];
+  const isTab = tabs.some((tab) => tab.query === search);
+  const isEmpty = !loading && !failed && items.length === 0;
 
-    const observer = new IntersectionObserver(
-      (entries) => {
-        if (entries[0].isIntersecting && hasMore && !loadingMore) {
-          loadMoreItems();
-        }
-      },
-      {
-        root: null,
-        rootMargin: '200px',
-        threshold: 0.1,
-      }
-    );
-
-    observer.observe(target);
-
-    return () => {
-      if (target) {
-        observer.unobserve(target);
-      }
-    };
-  }, [hasMore, loadingMore, loadMoreItems, searchQuery]);
-
-  useEffect(() => {
-    const handleResize = () => {
-      if (window.innerWidth < 380) {
-        setViewMode("list");
-      }
-    };
-
-    handleResize();
-
-    window.addEventListener("resize", handleResize);
-    return () => window.removeEventListener("resize", handleResize);
-  }, [viewMode, setViewMode]);
-
-  const handleUpdate = () => {
-    // Refetch data when an item is updated or deleted
-    setLoading(true);
-    fetchData();
-  };
-
-  // Sort blurays based on selected option
-  const sortedBlurays = [...recentBlurays].sort((a, b) => {
-    switch (sortBy) {
-      case "name":
-        return getTitle(a, locale).localeCompare(getTitle(b, locale), locale);
-      case "release_date":
-        const yearA = a.release_year || 0;
-        const yearB = b.release_year || 0;
-        return yearB - yearA;
-      case "rating":
-        return b.rating - a.rating; // Highest rating first
-      case "recent":
-      default:
-        return 0; // Keep original order (most recent first)
-    }
-  });
-
-  // Get title based on sort option
-  const getSectionTitle = () => {
-    if (searchQuery) return t("common.searchResults");
-    switch (sortBy) {
-      case "name":
-        return t("filter.name");
-      case "release_date":
-        return t("filter.releaseDate");
-      case "rating":
-        return t("filter.rating");
-      case "recent":
-      default:
-        return t("filter.recentlyAdded");
-    }
-  };
-
-  if (loading) {
+  if (isEmpty && !search) {
     return (
-      <div className="w-full space-y-4 sm:space-y-6 md:space-y-8" aria-busy>
-        <Skeleton className="hidden md:block h-36 rounded-xl" />
-        <div className="grid grid-cols-2 gap-4 md:gap-6">
-          <Skeleton className="h-24 sm:h-28 rounded-lg" />
-          <Skeleton className="h-24 sm:h-28 rounded-lg" />
+      <div className="flex flex-col items-center text-center pt-[12vh]">
+        <div aria-hidden className="flex items-end gap-[3px] px-8 border-b-12 border-foreground/15">
+          {[0, 1, 2, 3].map((i) => (
+            <span key={i} className="w-7 h-40 rounded-case bg-brand border-t-18 border-white/25" />
+          ))}
+          <span className="w-7 h-40 ml-8 rounded-case bg-brand border-t-18 border-white/25 origin-bottom-left -rotate-12" />
         </div>
-        <Skeleton className="h-8 w-56" />
-        {viewMode === "grid" ? (
-          <div className={GRID_CLASSES}>
-            {Array.from({ length: 12 }, (_, i) => (
-              <BlurayCardSkeleton key={i} />
-            ))}
-          </div>
-        ) : (
-          <div className="space-y-2 sm:space-y-3">
-            {Array.from({ length: 6 }, (_, i) => (
-              <BlurayRowSkeleton key={i} />
-            ))}
-          </div>
+        <h1 className="mt-10 font-display text-5xl">{t("shelf.emptyTitle")}</h1>
+        {canAdd && (
+          <>
+            <p className="mt-3 max-w-sm text-muted-foreground">{t("shelf.emptyDescription")}</p>
+            <Link href={ROUTES.DASHBOARD.ADD.ADD} className="mt-6">
+              <Button size="lg" inline icon={<Plus />} tabIndex={-1}>
+                {t("nav.add")}
+              </Button>
+            </Link>
+          </>
         )}
       </div>
     );
   }
 
-  const isGuest = user?.role === "guest";
+  const Item = viewMode === "grid" ? BlurayCard : BlurayListItem;
+  const Placeholder = viewMode === "grid" ? BlurayCardSkeleton : BluraySpineSkeleton;
 
   return (
-    <div className="w-full overflow-x-hidden space-y-4 sm:space-y-6 md:space-y-8">
-      {/* Welcome banner (desktop) */}
-      <section className="hidden md:block relative overflow-hidden rounded-xl brand-gradient text-white p-8">
-        <div aria-hidden className="absolute inset-0 noise opacity-60 mix-blend-overlay" />
-        <div aria-hidden className="absolute -top-24 -right-16 w-72 h-72 rounded-full bg-white/10 blur-2xl" />
-        {/* Faint disc, echoing the logo */}
-        <div aria-hidden className="absolute -right-10 top-1/2 -translate-y-1/2 w-56 h-56 rounded-full border-28 border-white/10" />
-        <div className="relative">
-          <h1 className="text-3xl lg:text-4xl font-bold tracking-tight mb-2">
-            {isGuest
-              ? t("welcome.guestGreeting")
-              : `${t("welcome.greeting", { username: user?.username || "" })} 👋`}
-          </h1>
-          <p className="text-base lg:text-lg text-white/85">
-            {isGuest
-              ? t("welcome.guestSubtitle", { movies: stats?.total_movies || 0, seasons: stats?.total_seasons || 0 })
-              : t("welcome.subtitle", { count: stats?.total_blurays || 0 })}
-          </p>
-        </div>
-      </section>
-
-      {!isGuest && stats && (
-        <div className="grid grid-cols-2 gap-4 md:gap-6 mt-0! sm:mt-2! md:mt-6!">
-          <Link href={`/dashboard?search=${encodeURIComponent("type:movie")}`}>
-            <StatsCard
-              title={t("statistics.totalMovies")}
-              value={stats.total_movies || 0}
-              icon={<Film className="w-6 h-6 sm:w-8 sm:h-8" />}
-              color="blue"
+    <>
+      {!search &&
+        (shelf.items ? (
+          shelf.items.length > 0 && (
+            <Shelf
+              key={shelf.id}
+              items={shelf.items}
+              initialActive={collectionCache.shelf?.active ?? Math.floor(shelf.items.length / 2)}
+              arrive={!shelf.restored}
+              onActiveChange={(active) => {
+                if (collectionCache.shelf) collectionCache.shelf.active = active;
+              }}
             />
-          </Link>
-          <Link href={`/dashboard?search=${encodeURIComponent("type:series")}`}>
-            <StatsCard
-              title={t("statistics.totalSeasons")}
-              value={stats.total_seasons || 0}
-              icon={<Tv className="w-6 h-6 sm:w-8 sm:h-8" />}
-              color="purple"
-            />
-          </Link>
-        </div>
-      )}
+          )
+        ) : (
+          <ShelfSkeleton />
+        ))}
 
-      {/* Recent Blurays */}
-      <div className="w-full">
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 sm:gap-4 mb-4 sm:mb-6">
-          <div className="flex-1 min-w-0">
-            <h2 className="text-2xl sm:text-3xl font-bold truncate">
-              {getSectionTitle()}
-            </h2>
-            {searchQuery && (
-              <p className="text-xs sm:text-sm text-muted-foreground mt-1">
-                {t("welcome.resultsFound", {
-                  count: recentBlurays.length,
-                  query: searchQuery,
-                })}
-              </p>
-            )}
-          </div>
-          <div className="flex items-center gap-2 sm:gap-3 shrink-0">
-            {/* View Mode Toggle */}
-            <div className="hidden vsm:flex items-center gap-1 bg-muted rounded-lg p-0.5 sm:p-1 border border-border">
-              <button
-                onClick={() => setViewMode("grid")}
-                className={`p-1.5 sm:p-2 rounded transition-colors ${
-                  viewMode === "grid"
-                    ? "bg-primary text-white"
-                    : "text-muted-foreground hover:text-foreground"
-                }`}
-                title="Grid view"
-              >
-                <LayoutGrid className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
-              </button>
-              <button
-                onClick={() => setViewMode("list")}
-                className={`p-1.5 sm:p-2 rounded transition-colors ${
-                  viewMode === "list"
-                    ? "bg-primary text-white"
-                    : "text-muted-foreground hover:text-foreground"
-                }`}
-                title="List view"
-              >
-                <List className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
-              </button>
+      <section className={search ? "pt-2" : "pt-8 sm:pt-12"}>
+        {!isTab && (
+          <div className="flex items-start gap-3 mb-6">
+            <div className="flex-1 min-w-0">
+              <h1 className="font-display text-4xl sm:text-5xl wrap-anywhere">{search}</h1>
+              {!loading && <p className="mt-2 text-muted-foreground">{t("shelf.found", { count: total })}</p>}
             </div>
+            <Link
+              href={ROUTES.DASHBOARD.HOME}
+              className="shrink-0 inline-flex items-center gap-2 h-11 px-4 rounded-lg bg-secondary text-secondary-foreground text-sm font-semibold hover:bg-border transition-colors"
+            >
+              <X className="w-4 h-4" />
+              {t("common.clearSearch")}
+            </Link>
+          </div>
+        )}
 
-            {/* Sort Dropdown */}
-            <div className="flex items-center justify-between gap-4">
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 mb-4 sm:mb-6">
+          {isTab && (
+            <nav aria-label={t("common.filter")} className="flex items-baseline gap-5 sm:gap-7">
+              {tabs.map((tab) => {
+                const active = tab.query === search;
+                return (
+                  <Link
+                    key={tab.label}
+                    href={tab.query ? searchHref(tab.query) : ROUTES.DASHBOARD.HOME}
+                    aria-current={active ? "page" : undefined}
+                    scroll={false}
+                    className={`flex items-baseline gap-1.5 py-1.5 font-display text-3xl sm:text-4xl transition-colors ${
+                      active ? "text-foreground" : "text-muted-foreground/75 hover:text-foreground"
+                    }`}
+                  >
+                    {tab.label}
+                    <span className="font-sans text-sm font-semibold tabular-nums">{tab.count ?? ""}</span>
+                  </Link>
+                );
+              })}
+            </nav>
+          )}
+
+          <div className="flex items-center gap-1 sm:ml-auto max-sm:w-[calc(100%+1.5rem)] max-sm:-mx-3">
+            <div className="max-sm:mr-auto">
               <SortDropdown sortBy={sortBy} setSortBy={setSortBy} />
             </div>
-            {searchQuery && (
+            {(
+              [
+                ["grid", t("shelf.gridView"), LayoutGrid],
+                ["list", t("shelf.listView"), Rows3],
+              ] as const
+            ).map(([mode, label, Icon]) => (
               <button
-                onClick={() => window.history.pushState({}, "", "/dashboard")}
-                className="hidden sm:flex items-center gap-2 px-3 sm:px-4 py-1.5 sm:py-2 text-xs sm:text-sm text-muted-foreground hover:text-foreground transition-colors"
+                key={mode}
+                onClick={() => setViewMode(mode)}
+                aria-pressed={viewMode === mode}
+                aria-label={label}
+                title={label}
+                className={`grid place-items-center w-11 h-11 sm:w-10 sm:h-10 rounded-lg transition-colors ${
+                  viewMode === mode ? "text-primary bg-accent" : "text-muted-foreground hover:text-foreground"
+                }`}
               >
-                <X className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
-                <span className="hidden md:inline">
-                  {t("common.clearSearch")}
-                </span>
+                <Icon className="w-5 h-5" />
               </button>
-            )}
+            ))}
           </div>
         </div>
-        {recentBlurays.length === 0 ? (
-          <div className="text-center py-8 sm:py-12 md:py-16">
-            <p className="text-sm sm:text-base text-muted-foreground">
-              {t("common.noResults")}
-            </p>
+
+        {failed ? (
+          <div className="py-12 text-center">
+            <p className="text-muted-foreground">{t("shelf.loadError")}</p>
+            <Button variant="secondary" inline className="mt-4" onClick={refresh}>
+              {t("shelf.retry")}
+            </Button>
           </div>
+        ) : isEmpty ? (
+          <p className="py-12 text-center text-muted-foreground">{t("shelf.noMatch")}</p>
         ) : (
-          <>
-            {viewMode === "grid" ? (
-              <div className={GRID_CLASSES}>
-                {sortedBlurays.map((bluray) => (
-                  <BlurayCard
-                    key={bluray.id}
-                    bluray={bluray}
-                    onUpdate={handleUpdate}
-                  />
-                ))}
-                {loadingMore && Array.from({ length: 6 }, (_, i) => <BlurayCardSkeleton key={`more-${i}`} />)}
-              </div>
-            ) : (
-              <div className="space-y-2 sm:space-y-3 p-0 sm:p-1">
-                {sortedBlurays.map((bluray) => (
-                  <BlurayListItem
-                    key={bluray.id}
-                    bluray={bluray}
-                    onUpdate={handleUpdate}
-                  />
-                ))}
-                {loadingMore && Array.from({ length: 3 }, (_, i) => <BlurayRowSkeleton key={`more-${i}`} />)}
-              </div>
-            )}
-          </>
+          <ul className={viewMode === "grid" ? GRID : PILE} aria-busy={loading}>
+            {loading
+              ? Array.from({ length: 18 }, (_, i) => (
+                  <li key={i}>
+                    <Placeholder />
+                  </li>
+                ))
+              : items.map((bluray) => <Item key={bluray.id} bluray={bluray} onUpdate={refresh} />)}
+          </ul>
         )}
 
-        {/* Infinite scroll trigger */}
-        {!searchQuery && recentBlurays.length > 0 && (
-          <div ref={observerTarget} className="flex justify-center py-8">
-            {loadingMore && hasMore && (
-              <span role="status" className="sr-only">
-                {t("common.loading")}
-              </span>
-            )}
-          </div>
-        )}
-      </div>
-    </div>
+        <div ref={endRef} aria-hidden className="h-px" />
+      </section>
+    </>
   );
 }

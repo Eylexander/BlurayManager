@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import { useLocale, useTranslations } from "next-intl";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { Film, Search, Tv } from "lucide-react";
+import { Search } from "lucide-react";
 import { apiClient } from "@/lib/api-client";
 import { ROUTES } from "@/hooks/useRouteProtection";
 import { useClickOutside } from "@/hooks/useClickOutside";
@@ -23,13 +23,14 @@ const SEARCH_TIPS = [
 ] as const;
 
 const dropdown =
-  "absolute top-full left-0 right-0 mt-2 bg-card rounded-lg shadow-2xl border border-border z-50";
+  "absolute top-full inset-x-0 mt-2 bg-card rounded-xl shadow-[0_8px_32px_rgb(4_7_28/0.35)] z-50";
 
 /**
  * Collection search with live results. Supports `field:value` filters,
  * suggests tag names after "tag:", and mirrors the dashboard's ?search=.
+ * In the bar results drop down over the page; as a `sheet` they fill it.
  */
-export default function NavSearch() {
+export default function NavSearch({ sheet = false, onDone }: { sheet?: boolean; onDone?: () => void }) {
   const t = useTranslations();
   const router = useRouter();
   const pathname = usePathname();
@@ -49,11 +50,13 @@ export default function NavSearch() {
   const [showResults, setShowResults] = useState(false);
   const [showTips, setShowTips] = useState(false);
   const [focused, setFocused] = useState(false);
+  const panel = sheet ? "mt-4" : dropdown;
   const [allTags, setAllTags] = useState<Tag[]>([]);
   const ref = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
   useClickOutside(ref, () => {
+    if (sheet) return;
     setShowResults(false);
     setShowTips(false);
     setFocused(false);
@@ -115,10 +118,12 @@ export default function NavSearch() {
     router.push(ROUTES.DASHBOARD.BLURAYS.DETAIL.replace("[id]", id));
     setShowResults(false);
     setQuery("");
+    onDone?.();
   };
   const showAllResults = () => {
     router.push(`${ROUTES.DASHBOARD.HOME}?search=${encodeURIComponent(query.trim())}`);
     setShowResults(false);
+    onDone?.();
   };
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -133,13 +138,16 @@ export default function NavSearch() {
   };
 
   return (
-    <div className="flex flex-1 max-w-2xl mx-2 sm:mx-8" ref={ref}>
-      <form onSubmit={handleSubmit} className="relative w-full">
-        <Search className="absolute left-2 sm:left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 sm:w-5 sm:h-5 text-muted-foreground" />
+    <div ref={ref}>
+      <form onSubmit={handleSubmit} role="search" className="relative">
+        <Search className={`absolute left-3 w-5 h-5 text-muted-foreground pointer-events-none ${sheet ? "top-4" : "top-2.5"}`} />
         <input
           ref={inputRef}
-          type="text"
-          placeholder={t("common.search")}
+          type="search"
+          enterKeyHint="search"
+          autoFocus={sheet}
+          aria-label={t("common.search")}
+          placeholder={t("shelf.searchPlaceholder")}
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           onFocus={() => {
@@ -147,41 +155,43 @@ export default function NavSearch() {
             if (results.length > 0) setShowResults(true);
             else setShowTips(true);
           }}
-          className="w-full pl-8 sm:pl-10 pr-2 sm:pr-4 py-2 text-sm sm:text-base rounded-lg border border-border bg-background focus:outline-hidden focus:ring-2 focus:ring-ring"
+          className={`w-full pl-10 pr-3 rounded-lg bg-secondary text-foreground placeholder:text-muted-foreground outline-hidden focus:ring-2 focus:ring-ring ${sheet ? "h-13" : "h-10"}`}
         />
 
-        {showTips && !showResults && query.trim() === "" && (
-          <div className={`${dropdown} p-4`}>
-            <h4 className="font-semibold text-foreground mb-2 text-sm">{t("common.searchTips.title")}</h4>
-            <div className="text-xs text-muted-foreground space-y-1">
+        {(showTips || sheet) && !showResults && query.trim() === "" && (
+          <div className={`${panel} ${sheet ? "" : "p-4"}`}>
+            <h2 className="mb-2 font-semibold text-foreground">{t("common.searchTips.title")}</h2>
+            <ul className="text-sm text-muted-foreground">
               {SEARCH_TIPS.map(([key, example, label]) => (
-                <p key={key}>
+                <li key={key}>
                   <button
                     type="button"
                     onClick={() => applyTip(key)}
-                    className="bg-muted px-1 rounded font-mono hover:bg-primary/10 hover:text-primary transition-colors"
+                    className="flex items-center gap-3 w-full min-h-11 sm:min-h-9 px-2 -mx-2 rounded-lg text-left hover:bg-accent transition-colors"
                   >
-                    {key}:{example}
-                  </button>{" "}
-                  - {t(`common.searchTips.${label}`)}
-                </p>
+                    <span className="w-32 font-semibold text-primary">
+                      {key}:{example}
+                    </span>
+                    {t(`common.searchTips.${label}`)}
+                  </button>
+                </li>
               ))}
-              <p className="pt-1 text-xs">
-                <span className="font-medium">{t("common.searchTips.combine")}:</span>{" "}
-                <code className="bg-muted px-1 rounded">title:dark tag:action</code>
-              </p>
-            </div>
+            </ul>
+            <p className="mt-2 text-sm text-muted-foreground">
+              {t("common.searchTips.combine")}{" "}
+              <span className="font-semibold text-foreground">title:dark tag:action</span>
+            </p>
           </div>
         )}
 
         {showTagSuggestions && (
-          <div className={`${dropdown} p-3 flex flex-wrap gap-2`}>
+          <div className={`${panel} ${sheet ? "" : "p-3"} flex flex-wrap gap-2`}>
             {tagSuggestions.map((tag) => (
               <button
                 key={tag.id}
                 type="button"
                 onClick={() => applyTag(tag.name)}
-                className="rounded-full hover:opacity-80 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring/40"
+                className="rounded-md hover:opacity-80"
               >
                 <TagChip name={tag.name} color={tag.color} />
               </button>
@@ -190,7 +200,7 @@ export default function NavSearch() {
         )}
 
         {showResults && !showTagSuggestions && results.length > 0 && (
-          <div className={`${dropdown} max-h-96 overflow-y-auto py-2`}>
+          <div className={sheet ? "mt-2 -mx-4" : `${dropdown} max-h-[70vh] overflow-y-auto py-2`}>
             {results.map((bluray) => (
               <SearchResultRow
                 key={bluray.id}
@@ -202,7 +212,7 @@ export default function NavSearch() {
             <button
               type="button"
               onClick={showAllResults}
-              className="w-full px-4 py-3 text-sm text-primary hover:bg-accent border-t border-border font-medium text-center"
+              className="w-full px-4 py-4 text-primary hover:bg-accent font-semibold text-left"
             >
               {t("welcome.viewAllResults", { searchQuery: query })}
             </button>
@@ -216,62 +226,29 @@ export default function NavSearch() {
 function SearchResultRow({ bluray, allTags, onClick }: { bluray: Bluray; allTags: Tag[]; onClick: () => void }) {
   const locale = useLocale() as "en-US" | "fr-FR";
   const title = getTitle(bluray, locale);
-  const tags = (bluray.tags ?? [])
-    .map((id) => allTags.find((tag) => tag.id === id))
-    .filter((tag): tag is Tag => tag !== undefined)
-    .slice(0, 3);
-  const genres = getLocalizedTextArray(bluray.genre, locale).slice(0, 2);
-  const chip = "px-2 py-0.5 text-xs rounded-full bg-primary/10 text-primary";
+  const labels = [
+    ...(bluray.tags ?? []).map((id) => allTags.find((tag) => tag.id === id)?.name).slice(0, 3),
+    ...getLocalizedTextArray(bluray.genre, locale).slice(0, 2),
+  ].filter(Boolean);
 
   return (
     <button
       type="button"
       onClick={onClick}
-      className="w-full px-4 py-3 hover:bg-accent flex items-center gap-3 transition-colors text-left"
+      className="w-full px-4 py-2 hover:bg-accent focus-visible:bg-accent focus-visible:-outline-offset-2 flex items-center gap-4 transition-colors text-left"
     >
-      {bluray.cover_image_url ? (
-        <Image src={bluray.cover_image_url} alt={title} width={40} height={56} className="object-cover rounded" />
-      ) : (
-        <div className="w-10 h-14 bg-muted rounded flex items-center justify-center">
-          {bluray.type === "movie" ? (
-            <Film className="w-5 h-5 text-muted-foreground" />
-          ) : (
-            <Tv className="w-5 h-5 text-muted-foreground" />
-          )}
-        </div>
-      )}
-      <div className="flex-1 min-w-0">
-        <p className="font-semibold text-foreground truncate">{title}</p>
-        <div className="flex items-center gap-2 text-xs text-muted-foreground">
-          <span className="capitalize">{bluray.type}</span>
-          {bluray.release_year && (
-            <>
-              <span>•</span>
-              <span>{bluray.release_year}</span>
-            </>
-          )}
-          {bluray.director && (
-            <>
-              <span>•</span>
-              <span className="truncate">{bluray.director}</span>
-            </>
-          )}
-        </div>
-        {(tags.length > 0 || genres.length > 0) && (
-          <div className="flex items-center gap-1 mt-1 flex-wrap">
-            {tags.map((tag) => (
-              <span key={tag.id} className={chip}>
-                {tag.name}
-              </span>
-            ))}
-            {genres.map((genre) => (
-              <span key={genre} className={chip}>
-                {genre}
-              </span>
-            ))}
-          </div>
+      <span className="relative w-12 h-18 shrink-0 overflow-hidden rounded-case bg-brand">
+        {bluray.cover_image_url && (
+          <Image src={bluray.cover_image_url} alt="" fill sizes="48px" className="object-cover" />
         )}
-      </div>
+      </span>
+      <span className="flex-1 min-w-0">
+        <span className="block font-semibold text-foreground truncate">{title}</span>
+        <span className="block text-sm text-muted-foreground truncate">
+          {[bluray.release_year, bluray.director].filter(Boolean).join(", ")}
+        </span>
+        <span className="block text-sm text-muted-foreground truncate">{labels.join(", ")}</span>
+      </span>
     </button>
   );
 }

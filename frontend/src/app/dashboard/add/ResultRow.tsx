@@ -10,12 +10,10 @@ export function IdRow({ label, onClick }: { label: string; onClick: () => void }
     <button
       type="button"
       onClick={onClick}
-      className="card w-full flex items-center gap-3 p-3 sm:p-4 text-left hover:border-primary/40 hover:bg-accent/50 transition-colors"
+      className="card w-full flex items-center gap-3 p-4 text-left hover:bg-accent transition-colors"
     >
-      <div className="grid place-items-center w-9 h-9 rounded-lg bg-primary/10 text-primary shrink-0">
-        <Hash className="w-4 h-4" />
-      </div>
-      <span className="flex-1 font-medium">{label}</span>
+      <Hash className="w-5 h-5 shrink-0 text-primary" />
+      <span className="flex-1 font-semibold">{label}</span>
       <ArrowRight className="w-4 h-4 text-muted-foreground" />
     </button>
   );
@@ -43,15 +41,15 @@ export function ResultRow({
   const year = (result.release_date || result.first_air_date)?.split("-")[0];
 
   return (
-    <li className="group relative flex items-center gap-3 sm:gap-4 p-3 rounded-lg border border-border bg-card hover:border-primary/40 hover:shadow-md hover:shadow-primary/5 transition-all animate-fade-in">
-      <div className="relative w-14 h-20 sm:w-16 sm:h-24 shrink-0 overflow-hidden rounded-md bg-muted">
+    <li className="card group relative flex items-center gap-4 p-3 hover:bg-accent transition-colors animate-fade-in">
+      <div className="relative w-14 h-20 sm:w-16 sm:h-24 shrink-0 overflow-hidden rounded-case bg-muted">
         {result.poster_path ? (
           <Image
             src={`https://image.tmdb.org/t/p/w185${result.poster_path}`}
             alt=""
             fill
             sizes="64px"
-            className="object-cover transition-transform duration-500 group-hover:scale-105"
+            className="object-cover"
           />
         ) : (
           <div className="w-full h-full grid place-items-center text-muted-foreground/50">
@@ -65,21 +63,21 @@ export function ResultRow({
         <button
           type="button"
           onClick={onOpen}
-          className="text-left font-semibold text-foreground truncate max-w-full group-hover:text-primary transition-colors after:absolute after:inset-0"
+          className="text-left font-display text-2xl truncate max-w-full after:absolute after:inset-0 after:rounded-xl"
         >
           {title}
         </button>
-        <div className="flex items-center gap-3 text-xs sm:text-sm text-muted-foreground">
+        <div className="flex items-center gap-3 text-sm text-muted-foreground">
           {year && <span className="tabular-nums">{year}</span>}
           {!!result.vote_average && result.vote_average > 0 && (
-            <span className="flex items-center gap-1 text-amber-600 dark:text-amber-500">
+            <span className="flex items-center gap-1 ">
               <Star className="w-3 h-3 fill-current" />
               {result.vote_average.toFixed(1)}
             </span>
           )}
           {original && original !== title && <span className="truncate italic">{original}</span>}
         </div>
-        <p className="mt-1 text-xs sm:text-sm text-muted-foreground line-clamp-2 hidden vsm:block">{result.overview}</p>
+        <p className="mt-1 text-sm text-muted-foreground line-clamp-2 max-vsm:hidden">{result.overview}</p>
       </div>
 
       <Button

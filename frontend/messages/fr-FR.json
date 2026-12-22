@@ -14,7 +14,6 @@
     "search": "Rechercher",
     "selectAll": "Tout sélectionner",
     "deselectAll": "Tout désélectionner",
-    "searchResults": "Résultats de recherche",
     "clearSearch": "Effacer la recherche",
     "filter": "Filtrer",
     "close": "Fermer",
@@ -46,10 +45,10 @@
     "recentlyAdded": "Ajoutés récemment",
     "name": "Nom (A-Z)",
     "releaseDate": "Date de sortie",
-    "rating": "Note"
+    "rating": "Note",
+    "sortBy": "Trier par"
   },
   "nav": {
-    "home": "Accueil",
     "movies": "Films",
     "series": "Séries",
     "statistics": "Statistiques",
@@ -60,7 +59,10 @@
     "logout": "Déconnexion",
     "register": "S'inscrire",
     "users": "Utilisateurs",
-    "importExport": "Migration"
+    "importExport": "Migration",
+    "collection": "Collection",
+    "account": "Compte",
+    "source": "Code source"
   },
   "auth": {
     "login": "Connexion",
@@ -153,15 +155,10 @@
     "languageSubtitle": "Sélectionnez votre langue préférée"
   },
   "welcome": {
-    "greeting": "Bienvenue, {username} !",
-    "guestGreeting": "Bienvenue dans Bluray Manager !",
-    "subtitle": "La collection compte {count} blurays",
-    "guestSubtitle": "La collection compte {movies} films et {seasons} saisons",
     "quickStats": "Statistiques rapides",
     "recentAdditions": "Ajouts récents",
     "viewAll": "Voir tout",
-    "viewAllResults": "Voir tous les résultats pour \"{searchQuery}\"",
-    "resultsFound": "{count} résultats pour \"{query}\""
+    "viewAllResults": "Voir tous les résultats pour \"{searchQuery}\""
   },
   "notifications": {
     "title": "Notifications",
@@ -184,10 +181,9 @@
     "description": "Description",
     "synopsis": "Synopsis",
     "collectionInfo": "Informations de collection",
-    "libraryInfo": "Informations de bibliothèque",
+    "libraryInfo": "Achat",
     "releaseYear": "Année de sortie",
     "director": "Réalisateur",
-    "directedBy": "Réalisé par",
     "runtime": "Durée",
     "purchasePrice": "Prix d'achat",
     "purchaseDate": "Date d'achat",
@@ -220,10 +216,9 @@
     "searchForDirector": "Rechercher le réalisateur : {director}",
     "searchForGenre": "Rechercher le genre : {genre}",
     "searchForTag": "Rechercher le tag : {tag}",
-    "searchForType": "Rechercher le type : {type}",
     "searchForYear": "Rechercher l'année : {year}",
     "refreshFromTmdb": "Actualiser depuis TMDB",
-    "openInJellyfin": "Rechercher dans Jellyfin",
+    "openInJellyfin": "Voir sur Jellyfin",
     "confirmRefresh": "Êtes-vous sûr de vouloir actualiser cet élément depuis TMDB ? Cela écrasera le titre, la description, les images et d'autres métadonnées tout en préservant vos tags, saisons et informations d'achat.",
     "refreshSuccess": "Actualisation depuis TMDB réussie",
     "refreshError": "Échec de l'actualisation depuis TMDB",
@@ -231,7 +226,8 @@
     "viewDetails": "Voir les détails",
     "deleteTitle": "Supprimer « {title} » ?",
     "deleteWarning": "Il sera retiré de la collection. Cette action est irréversible.",
-    "loadError": "Impossible de charger les détails de l'élément"
+    "loadError": "Impossible de charger les détails de l'élément",
+    "seasonMissing": "manquante"
   },
   "bluray": {
     "title": "Titre",
@@ -292,10 +288,6 @@
     "noSeasonsForSeries": "Aucune saison trouvée pour cette série"
   },
   "statistics": {
-    "title": "Statistiques de la Collection",
-    "subtitle": "Aperçu détaillé de votre collection de blurays",
-    "totalBlurays": "Total de Blurays",
-    "totalMovies": "Films",
     "totalSeries": "Séries",
     "totalSeasons": "Saisons",
     "totalEpisodes": "Épisodes",
@@ -305,8 +297,8 @@
     "oldest": "Le plus ancien",
     "newest": "Le plus récent",
     "topRated": "Les mieux notés",
-    "genreDistribution": "Distribution par genre",
-    "tagDistribution": "Distribution par étiquette",
+    "genreDistribution": "Genres",
+    "tagDistribution": "Étiquettes",
     "yearDistribution": "Distribution par année",
     "averageRating": "Note moyenne",
     "physicalVolume": "Volume physique",
@@ -315,22 +307,18 @@
     "digitalSpace": "To d'espace numérique",
     "totalRuntime": "Durée totale",
     "daysOfContent": "jours de contenu",
-    "contentTypeSplit": "Répartition par type de contenu",
-    "moviesVsTvShows": "Films vs Séries TV",
     "estimatedValue": "Valeur estimée",
     "estimatedValueSubtitle": "Moyenne de {value} € par unité",
-    "digitalFootprint": "{value} To d'empreinte numérique",
-    "nonstopPlayback": "{value} jours de lecture ininterrompue",
-    "timelineMilestones": "Jalons de la chronologie",
+    "nonstopPlayback": "{value} jours sans interruption",
+    "timelineMilestones": "Du plus ancien au plus récent",
     "oldestBluray": "Le plus ancien Bluray",
     "newestBluray": "Le plus récent Bluray",
-    "top8Genres": "Genres principaux dans la collection",
     "loadFailed": "Échec du chargement des statistiques",
     "noData": "Rien à afficher pour le moment",
-    "topTags": "Étiquettes les plus utilisées dans la collection",
-    "splitSummary": "{series} séries · {episodes} épisodes",
     "showGenre": "Afficher les titres {genre}",
-    "showTag": "Afficher les blurays avec le tag {tag}"
+    "showTag": "Afficher les blurays avec le tag {tag}",
+    "headline": "{count, plural, one {# bluray} other {# blurays}}",
+    "terabytes": "{value} To"
   },
   "add": {
     "title": "Ajouter à la collection",
@@ -475,6 +463,11 @@
     "batchFailed": "{count, plural, one {# code-barres n'a pas pu être ajouté, il reste dans la liste} other {# codes-barres n'ont pas pu être ajoutés, ils restent dans la liste}}"
   },
   "tags": {
+    "untagged": "{count, plural, =0 {tous les titres en ont une} one {# titre sans étiquette} other {# titres sans étiquette}}",
+    "movies": "{count, plural, one {# film} other {# films}}",
+    "series": "{count, plural, one {# série} other {# séries}}",
+    "unused": "Pas encore utilisée",
+    "createdOn": "Créée le {date}",
     "manageTags": "Gérer les étiquettes",
     "createTag": "Créer une étiquette",
     "editTag": "Modifier l'étiquette",
@@ -638,5 +631,27 @@
     "barcodeRequired": "Le code-barres est requis.",
     "barcodeRateLimited": "Trop de recherches de codes-barres, réessayez dans quelques secondes.",
     "barcodeLookupFailed": "Le service de recherche de codes-barres a échoué."
+  },
+  "shelf": {
+    "label": "Votre étagère",
+    "surprise": "Surprenez-moi",
+    "all": "Tout",
+    "seasons": "{count, plural, one {# saison} other {# saisons}}",
+    "gridView": "Jaquettes",
+    "listView": "Tranches",
+    "searchPlaceholder": "Titre, réalisateur, genre…",
+    "found": "{count, plural, =0 {Aucun titre} one {# titre} other {# titres}}",
+    "noMatch": "Rien sur l'étagère ne correspond. Essayez moins de mots, ou une partie du titre.",
+    "loadError": "Impossible de charger la collection.",
+    "retry": "Réessayer",
+    "emptyTitle": "L'étagère est vide",
+    "emptyDescription": "Scannez le code-barres d'un boîtier ou cherchez son titre, et il prendra place ici."
+  },
+  "billing": {
+    "directedBy": "réalisé par",
+    "releasedIn": "sorti en",
+    "runs": "durée",
+    "rated": "noté",
+    "genres": "classé dans"
   }
 }

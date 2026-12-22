@@ -21,7 +21,7 @@ export function Field({ label, icon, htmlFor, hint, error, className = '', child
       {label && (
         <label
           htmlFor={htmlFor}
-          className="flex items-center gap-1.5 mb-1.5 text-sm font-medium text-foreground/80 [&_svg]:w-3.5 [&_svg]:h-3.5 [&_svg]:text-muted-foreground"
+          className="flex items-center gap-1.5 mb-1.5 text-sm font-semibold text-foreground [&_svg]:w-3.5 [&_svg]:h-3.5 [&_svg]:text-muted-foreground"
         >
           {icon}
           {label}

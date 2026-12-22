@@ -74,10 +74,10 @@ export default function LoginPage() {
   return (
     <>
       <div className="mb-6">
-        <h3 className="text-2xl font-bold text-center">{t("auth.login")}</h3>
+        <h1 className="font-display text-5xl">{t("auth.login")}</h1>
       </div>
 
-      <form onSubmit={handleSubmit} className="space-y-4 sm:space-y-6">
+      <form onSubmit={handleSubmit} className="space-y-5">
         <Input
           label={t("auth.emailOrUsername")}
           id="identifier"
@@ -120,7 +120,7 @@ export default function LoginPage() {
         </Button>
       </form>
 
-      <div className="mt-6 text-center">
+      <div className="mt-6">
         <p className="text-sm text-muted-foreground">
           {t("auth.dontHaveAccount")}{" "}
           <Link
@@ -133,8 +133,8 @@ export default function LoginPage() {
       </div>
 
       {/* Guest Login Section */}
-      <div className="mt-6 pt-6 border-t border-border">
-        <div className="text-center mb-4">
+      <div className="mt-8">
+        <div className="mb-3">
           <p className="text-sm text-muted-foreground">
             {t("auth.guestAccess")}
           </p>

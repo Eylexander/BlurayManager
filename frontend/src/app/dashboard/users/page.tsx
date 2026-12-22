@@ -3,30 +3,29 @@
 import { useState, useEffect, useCallback } from "react";
 import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { Users as UsersIcon, Plus, Pencil, Trash2, Shield, Mail } from "lucide-react";
+import { Plus, Pencil, Trash2 } from "lucide-react";
 import toast from "react-hot-toast";
 import { apiClient, getApiError } from "@/lib/api-client";
 import useRouteProtection from "@/hooks/useRouteProtection";
 import { useAuthStore } from "@/store/authStore";
 import { User } from "@/types/auth";
 import { Button, IconButton, PageHeader, SearchInput, useConfirm } from "@/components/common";
-import { LoaderCircle } from "@/components/common/LoaderCircle";
+import { Loader } from "@/components/common/Loader";
 import UserFormModal from "@/components/modals/UserFormModal";
 
 const roleStyles: Record<User["role"], string> = {
-  admin: "bg-violet-500/10 text-violet-600 dark:text-violet-300 border-violet-500/30",
-  moderator: "bg-primary/10 text-primary border-primary/30",
-  user: "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/30",
-  guest: "bg-muted text-muted-foreground border-border",
+  admin: "bg-primary text-primary-foreground",
+  moderator: "bg-primary/20 text-foreground",
+  user: "bg-secondary text-secondary-foreground",
+  guest: "bg-secondary text-muted-foreground",
 };
 
 function RoleBadge({ role }: { role: User["role"] }) {
   const t = useTranslations();
   return (
     <span
-      className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md border text-xs font-medium ${roleStyles[role] ?? roleStyles.guest}`}
+      className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-sm text-xs font-semibold ${roleStyles[role] ?? roleStyles.guest}`}
     >
-      <Shield className="w-3 h-3" />
       {t(`users.${role}`)}
     </span>
   );
@@ -34,7 +33,7 @@ function RoleBadge({ role }: { role: User["role"] }) {
 
 function UserAvatar({ name }: { name: string }) {
   return (
-    <div className="grid place-items-center w-10 h-10 shrink-0 rounded-full bg-primary/10 text-primary font-semibold">
+    <div className="grid place-items-center w-10 h-10 shrink-0 rounded-full bg-secondary text-secondary-foreground font-bold">
       {name.charAt(0).toUpperCase()}
     </div>
   );
@@ -97,7 +96,7 @@ export default function UsersPage() {
   // Rendered in both the mobile cards and the desktop table
   const actions = (user: User) => (
     <div className="flex items-center justify-end gap-1">
-      <IconButton label={t("users.editUserTooltip")} variant="primary" onClick={() => setEditing(user)}>
+      <IconButton label={t("users.editUserTooltip")} onClick={() => setEditing(user)}>
         <Pencil />
       </IconButton>
       <IconButton
@@ -112,12 +111,11 @@ export default function UsersPage() {
     </div>
   );
 
-  if (loading) return <LoaderCircle />;
+  if (loading) return <Loader />;
 
   return (
-    <div className="max-w-5xl mx-auto pb-12">
+    <div className="max-w-5xl mx-auto">
       <PageHeader
-        icon={<UsersIcon />}
         title={t("users.title")}
         description={`${users.length} ${t("users.totalUsers")}`}
         actions={
@@ -137,7 +135,6 @@ export default function UsersPage() {
       <div className="card overflow-hidden">
         {filteredUsers.length === 0 ? (
           <div className="p-10 text-center text-muted-foreground">
-            <UsersIcon className="w-10 h-10 mx-auto mb-3 opacity-40" />
             {searchQuery ? t("users.noUsersFound") : t("users.noUsers")}
           </div>
         ) : (
@@ -162,7 +159,7 @@ export default function UsersPage() {
             {/* Desktop */}
             <table className="hidden md:table w-full text-sm">
               <thead>
-                <tr className="border-b border-border bg-muted/40 text-left text-xs font-medium uppercase tracking-wider text-muted-foreground">
+                <tr className="border-b border-border text-left text-muted-foreground [&>th]:font-medium">
                   <th className="px-5 py-3">{t("users.user")}</th>
                   <th className="px-5 py-3">{t("users.email")}</th>
                   <th className="px-5 py-3">{t("users.role")}</th>
@@ -180,10 +177,7 @@ export default function UsersPage() {
                       </div>
                     </td>
                     <td className="px-5 py-3 text-foreground/80">
-                      <span className="inline-flex items-center gap-2">
-                        <Mail className="w-4 h-4 text-muted-foreground" />
-                        {user.email}
-                      </span>
+                      {user.email}
                     </td>
                     <td className="px-5 py-3">
                       <RoleBadge role={user.role} />

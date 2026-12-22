@@ -1,30 +1,37 @@
 import type { Metadata, Viewport } from "next";
 import { NextIntlClientProvider } from "next-intl";
 import { getLocale, getMessages } from "next-intl/server";
-import { Inter } from "next/font/google";
+import { Sofia_Sans, Sofia_Sans_Extra_Condensed } from "next/font/google";
 import { ThemeProvider } from "@/components/providers/ThemeProvider";
 import ToasterProvider from "@/components/providers/ToasterProvider";
 import "./globals.css";
 
-const inter = Inter({
+const body = Sofia_Sans({
   subsets: ["latin"],
-  variable: "--font-inter",
+  variable: "--font-body",
+  display: "swap",
+});
+
+// Spines, titles and figures: heavy and narrow, like the wordmark
+const spine = Sofia_Sans_Extra_Condensed({
+  subsets: ["latin"],
+  variable: "--font-spine",
   display: "swap",
 });
 
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  maximumScale: 1,
-  userScalable: false,
+  // Draw under the notch and home indicator; the bars pad themselves
+  viewportFit: "cover",
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#f8f6f1" },
-    { media: "(prefers-color-scheme: dark)", color: "#14161b" },
+    { media: "(prefers-color-scheme: light)", color: "#f3f4fc" },
+    { media: "(prefers-color-scheme: dark)", color: "#0a113d" },
   ],
 };
 
 export const metadata: Metadata = {
-  metadataBase: new URL("https://bluray.eylexander.xyz"),
+  metadataBase: new URL("https://bluray.eylexander.fr"),
   title: {
     default: "Bluray Manager",
     template: "%s | Bluray Manager",
@@ -42,7 +49,7 @@ export const metadata: Metadata = {
   openGraph: {
     title: "Bluray Manager",
     description: "Personal Bluray collection manager - Organize, track, and manage your physical media library",
-    url: "https://bluray.eylexander.xyz",
+    url: "https://bluray.eylexander.fr",
     siteName: "Bluray Manager",
     images: [
       {
@@ -85,7 +92,7 @@ export default async function RootLayout({
   const [messages, locale] = await Promise.all([getMessages(), getLocale()]);
 
   return (
-    <html lang={locale} suppressHydrationWarning className={inter.variable}>
+    <html lang={locale} suppressHydrationWarning className={`${body.variable} ${spine.variable}`}>
       <body className="min-h-screen font-sans">
         <NextIntlClientProvider locale={locale} messages={messages}>
           <ThemeProvider>

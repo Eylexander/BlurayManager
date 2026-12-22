@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { Calendar, ChevronDown, Euro, ShoppingBag, Tag as TagIcon, Tags } from "lucide-react";
+import { Calendar, ChevronDown, Euro, Tag as TagIcon, Tags } from "lucide-react";
 import { Button, Field, TagChip } from "@/components/common";
 import type { Tag } from "@/types/tag";
 
@@ -39,13 +39,10 @@ export default function PurchaseDetails({
         aria-expanded={open}
         className="w-full flex items-center gap-3 p-4 text-left"
       >
-        <div className="grid place-items-center w-9 h-9 rounded-lg bg-primary/10 text-primary shrink-0">
-          <ShoppingBag className="w-4 h-4" />
-        </div>
         <div className="flex-1 min-w-0">
-          <p className="font-medium text-foreground">{t("add.purchaseDetails")}</p>
-          <p className="text-xs text-muted-foreground truncate">
-            {summary.length > 0 ? summary.join(" · ") : t("add.purchaseDetailsHint")}
+          <p className="font-semibold text-foreground">{t("add.purchaseDetails")}</p>
+          <p className="text-sm text-muted-foreground truncate">
+            {summary.length > 0 ? summary.join(", ") : t("add.purchaseDetailsHint")}
           </p>
         </div>
         <ChevronDown className={`w-4 h-4 text-muted-foreground transition-transform ${open ? "rotate-180" : ""}`} />

@@ -2,6 +2,7 @@ import axios, { AxiosInstance } from 'axios';
 import Cookies from 'js-cookie';
 import type { useTranslations } from 'next-intl';
 import { useNotificationStore } from '@/store/notificationStore';
+import { clearCollectionCache } from '@/lib/collection-cache';
 import type { CreateTagRequest, UpdateTagRequest } from '@/types/tag';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || '';
@@ -138,6 +139,7 @@ class ApiClient {
 
   async createBluray(data: unknown) {
     const response = await this.client.post('/blurays', data);
+    clearCollectionCache();
     
     // Trigger notification refresh
     useNotificationStore.getState().triggerRefresh();
@@ -147,16 +149,19 @@ class ApiClient {
 
   async updateBluray(id: string, data: unknown) {
     const response = await this.client.put(`/blurays/${id}`, data);
+    clearCollectionCache();
     return response.data;
   }
 
   async updateBlurayTags(id: string, tags: string[]) {
     const response = await this.client.put(`/blurays/${id}/tags`, { tags });
+    clearCollectionCache();
     return response.data;
   }
 
   async deleteBluray(id: string) {
     const response = await this.client.delete(`/blurays/${id}`);
+    clearCollectionCache();
     
     // Trigger notification refresh
     useNotificationStore.getState().triggerRefresh();
@@ -241,6 +246,7 @@ class ApiClient {
 
   async deleteTag(id: string) {
     const response = await this.client.delete(`/tags/${id}`);
+    clearCollectionCache();
     return response.data;
   }
 
@@ -328,6 +334,7 @@ class ApiClient {
         'Content-Type': 'multipart/form-data',
       },
     });
+    clearCollectionCache();
     return response.data;
   }
 }

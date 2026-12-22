@@ -62,3 +62,7 @@ export const normalizePurchaseDateForInput = (dateString: string | null | undefi
  */
 export const getJellyfinSearchUrl = (baseUrl: string, title: string): string =>
   `${baseUrl.replace(/\/+$/, "")}/web/#/search?query=${encodeURIComponent(title)}`;
+
+/** Minutes as "2h 05" */
+export const formatRuntime = (minutes: number): string =>
+  minutes < 60 ? `${minutes} min` : `${Math.floor(minutes / 60)}h ${String(minutes % 60).padStart(2, "0")}`;

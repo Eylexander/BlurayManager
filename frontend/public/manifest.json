@@ -4,7 +4,7 @@
   "description": "Personal Bluray collection manager - Organize, track, and manage your physical media library",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#14161b",
+  "background_color": "#0a113d",
   "theme_color": "#0020e6",
   "orientation": "portrait-primary",
   "icons": [

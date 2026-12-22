@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
-import { Calendar, Euro, Save, ShoppingBag } from 'lucide-react';
+import { Calendar, Euro, Save } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { apiClient } from '@/lib/api-client';
 import { Button, Field, Modal } from '@/components/common';
@@ -44,8 +44,6 @@ export default function PurchaseInfoModal({ blurayId, bluray, onClose, onSave }:
   return (
     <Modal
       onClose={onClose}
-      icon={<ShoppingBag />}
-      tone="success"
       title={t('details.editPurchaseInfo')}
       description={getTitle(bluray, locale)}
       footer={
@@ -53,7 +51,7 @@ export default function PurchaseInfoModal({ blurayId, bluray, onClose, onSave }:
           <Button variant="secondary" onClick={onClose} disabled={saving}>
             {t('common.cancel')}
           </Button>
-          <Button type="submit" form="purchase-info" variant="success" loading={saving} icon={<Save />}>
+          <Button type="submit" form="purchase-info" loading={saving} icon={<Save />}>
             {t('common.save')}
           </Button>
         </>
@@ -71,7 +69,7 @@ export default function PurchaseInfoModal({ blurayId, bluray, onClose, onSave }:
               min="0"
               value={price}
               onChange={(e) => setPrice(parseFloat(e.target.value) || 0)}
-              className="input pl-8 font-mono tabular-nums"
+              className="input pl-8 tabular-nums"
             />
           </div>
         </Field>

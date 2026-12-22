@@ -1,5 +1,5 @@
 import { useTranslations } from "next-intl";
-import { Edit, Film } from "lucide-react";
+import { Pencil } from "lucide-react";
 import { Button } from "@/components/common";
 import type { Season } from "@/types/bluray";
 
@@ -9,72 +9,66 @@ interface SeasonsPanelProps {
   onEdit: () => void;
 }
 
-/** The owned seasons of a series, with their episode counts. */
+/** The owned seasons standing side by side, with a gap where one is missing. */
 export default function SeasonsPanel({ seasons, canModify, onEdit }: SeasonsPanelProps) {
   const t = useTranslations();
+  const owned = new Map(seasons.map((season) => [season.number, season]));
+  const last = Math.max(0, ...owned.keys());
+  // Specials (season 0) only take a place when owned
+  const numbers = Array.from({ length: last + 1 }, (_, i) => i).filter((n) => n > 0 || owned.has(n));
+  const episodes = seasons.reduce((sum, season) => sum + season.episode_count, 0);
 
   return (
-    <div className="bg-card border border-border rounded-2xl p-6 sm:p-8 backdrop-blur-xs shadow-xs">
-      <div className="flex items-center justify-between mb-6">
-        <h2 className="text-xl font-bold text-foreground flex items-center gap-2">
-          <div className="w-1 h-6 bg-purple-500 rounded-full"></div>
-          {t("details.seasons")}
-          <span className="ml-2 text-sm font-normal text-muted-foreground bg-muted px-2 py-0.5 rounded-md">
-            {seasons.length}
-          </span>
-        </h2>
+    <section className="mt-12">
+      <div className="flex items-end justify-between gap-4 mb-5">
+        <div>
+          <h2 className="font-display text-4xl">{t("details.seasons")}</h2>
+          {episodes > 0 && (
+            <p className="mt-1 text-muted-foreground">
+              {episodes} {t("details.episodes")}
+            </p>
+          )}
+        </div>
         {canModify && (
-          <Button variant="ghost" size="sm" inline onClick={onEdit} icon={<Edit />}>
+          <Button variant="secondary" size="sm" inline onClick={onEdit} icon={<Pencil />}>
             {t("details.manageSeasons")}
           </Button>
         )}
       </div>
 
       {seasons.length === 0 ? (
-        <div className="text-center py-8 text-muted-foreground italic">{t("details.noSeasons")}</div>
+        <p className="text-muted-foreground">{t("details.noSeasons")}</p>
       ) : (
-        <>
-          <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
-            {seasons.map((season) => (
-              <div
-                key={season.number}
-                className="relative group bg-background hover:bg-accent border border-border rounded-xl p-4 transition-all duration-300 hover:-translate-y-1 hover:shadow-xl dark:hover:shadow-purple-500/10"
-              >
-                <div className="flex justify-between items-start mb-2">
-                  <div className="w-10 h-10 rounded-lg bg-purple-100 dark:bg-purple-500/10 flex items-center justify-center text-purple-600 dark:text-purple-400 font-bold text-lg border border-purple-200 dark:border-purple-500/20 group-hover:border-purple-300 dark:group-hover:border-purple-500/50 transition-colors">
-                    {season.number}
-                  </div>
-                  {season.year && (
-                    <span className="text-xs font-semibold text-muted-foreground bg-muted px-2 py-1 rounded">
-                      {season.year}
-                    </span>
+        <ul className="grid grid-cols-[repeat(auto-fill,minmax(4.5rem,1fr))] gap-x-2 gap-y-5">
+          {numbers.map((number) => {
+            const season = owned.get(number);
+            return (
+              <li key={number} className="min-w-0">
+                <span
+                  className={`flex items-end h-28 p-2.5 rounded-case font-display text-5xl ${
+                    season
+                      ? "bg-brand text-white border-t-18 border-white/25"
+                      : "border-2 border-dashed border-input text-muted-foreground"
+                  }`}
+                >
+                  <span className="sr-only">{t("details.season")} </span>
+                  {number}
+                </span>
+                <span className="block mt-2 text-sm leading-tight text-muted-foreground">
+                  {season ? (
+                    <>
+                      {season.episode_count} {t("details.episodes")}
+                      {season.year ? <span className="block">{season.year}</span> : null}
+                    </>
+                  ) : (
+                    t("details.seasonMissing")
                   )}
-                </div>
-                <div>
-                  <p className="text-muted-foreground text-xs uppercase font-bold tracking-wider mb-1">
-                    {t("details.season")}
-                  </p>
-                  <p className="text-foreground text-sm font-medium flex items-center gap-1.5">
-                    <Film className="w-3.5 h-3.5 text-muted-foreground" />
-                    {season.episode_count} {t("details.episodes")}
-                  </p>
-                </div>
-              </div>
-            ))}
-          </div>
-
-          <div className="mt-6 pt-6 border-t border-border flex gap-6 text-sm text-muted-foreground">
-            <div>
-              <span className="block text-xs uppercase font-bold text-muted-foreground mb-0.5">
-                {t("details.totalEpisodes")}
-              </span>
-              <span className="text-foreground font-mono">
-                {seasons.reduce((acc, s) => acc + s.episode_count, 0)}
-              </span>
-            </div>
-          </div>
-        </>
+                </span>
+              </li>
+            );
+          })}
+        </ul>
       )}
-    </div>
+    </section>
   );
 }

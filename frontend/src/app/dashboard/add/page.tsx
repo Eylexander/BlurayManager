@@ -9,7 +9,7 @@ import { apiClient, getApiError } from "@/lib/api-client";
 import { buildBlurayFromTMDB } from "@/lib/tmdb-utils";
 import { getTitle } from "@/lib/bluray-utils";
 import { Button, IconButton, PageHeader, BlurayRowSkeleton } from "@/components/common";
-import { Film, Search, Calendar, Tv, ScanBarcode, Plus, X } from "lucide-react";
+import { Film, Search, Calendar, Tv, ScanBarcode, X } from "lucide-react";
 import TagPickerModal from "@/components/modals/TagPickerModal";
 import type { Tag } from "@/types/tag";
 import type { MediaType } from "@/types/bluray";
@@ -126,7 +126,7 @@ export default function AddBlurayPage() {
       const { merged, addedSeasons } = await apiClient.addToCollection(bluray);
       const title = getTitle(bluray, locale);
       if (merged && addedSeasons.length === 0) {
-        toast(t("bluray.alreadyHasSeasons", { title }), { icon: "ℹ️" });
+        toast(t("bluray.alreadyHasSeasons", { title }), { icon: null });
         return;
       }
       toast.success(
@@ -156,8 +156,8 @@ export default function AddBlurayPage() {
       role="radio"
       aria-checked={type === value}
       onClick={() => setType(value)}
-      className={`flex items-center gap-1.5 h-8 px-3 rounded-md text-sm font-medium transition-colors [&_svg]:w-4 [&_svg]:h-4 ${
-        type === value ? "bg-card text-foreground shadow-xs" : "text-muted-foreground hover:text-foreground"
+      className={`flex items-center gap-1.5 h-10 sm:h-8 px-3 rounded-md text-sm font-semibold transition-colors [&_svg]:w-4 [&_svg]:h-4 ${
+        type === value ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground"
       }`}
     >
       {icon}
@@ -166,13 +166,13 @@ export default function AddBlurayPage() {
   );
 
   const chip = (label: string, onRemove: () => void) => (
-    <span className="inline-flex items-center gap-1 h-7 pl-2.5 pr-1 rounded-full bg-primary/10 text-primary text-xs font-medium">
+    <span className="inline-flex items-center gap-1 h-9 pl-3 pr-1.5 rounded-md bg-primary text-primary-foreground text-xs font-semibold">
       {label}
       <button
         type="button"
         onClick={onRemove}
         aria-label={t("add.removeFilter", { filter: label })}
-        className="grid place-items-center w-5 h-5 rounded-full hover:bg-primary/15"
+        className="grid place-items-center w-6 h-6 rounded-sm hover:bg-primary-foreground/20"
       >
         <X className="w-3 h-3" />
       </button>
@@ -180,9 +180,8 @@ export default function AddBlurayPage() {
   );
 
   return (
-    <div className="max-w-3xl mx-auto pb-12 space-y-4 sm:space-y-6">
+    <div className="max-w-3xl mx-auto space-y-4 sm:space-y-6">
       <PageHeader
-        icon={<Plus />}
         title={t("add.title")}
         description={t("add.subtitle")}
         actions={
@@ -193,7 +192,7 @@ export default function AddBlurayPage() {
       />
 
       {/* Search */}
-      <form onSubmit={handleSubmit} className="card p-3 sm:p-4 space-y-3">
+      <form onSubmit={handleSubmit} className="space-y-3">
         <div className="relative">
           <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground pointer-events-none" />
           <input
@@ -204,7 +203,7 @@ export default function AddBlurayPage() {
             aria-label={t("add.titleField")}
             autoFocus
             enterKeyHint="search"
-            className="input h-14 pl-12 pr-12 text-lg"
+            className="input h-14 pl-12 pr-12 text-lg [&::-webkit-search-cancel-button]:hidden"
           />
           {query && (
             <IconButton
@@ -218,13 +217,13 @@ export default function AddBlurayPage() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <div role="radiogroup" aria-label={t("add.type")} className="inline-flex p-0.5 rounded-lg bg-muted">
+          <div role="radiogroup" aria-label={t("add.type")} className="inline-flex p-0.5 rounded-lg bg-secondary">
             {typeOption("movie", <Film />, t("add.movie"))}
             {typeOption("series", <Tv />, t("add.series"))}
           </div>
           {year && chip(year, () => setYear(""))}
           {season && type === "series" && chip(t("add.seasonChip", { season }), () => setSeason(""))}
-          <p className="ml-auto hidden sm:block text-xs text-muted-foreground">{t("add.idHint")}</p>
+          <p className="ml-auto hidden sm:block text-sm text-muted-foreground">{t("add.idHint")}</p>
         </div>
       </form>
 
@@ -237,12 +236,9 @@ export default function AddBlurayPage() {
 
         {!canSearch ? (
           !imdbId && (
-            <div className="card p-8 sm:p-12 text-center">
-              <div className="mx-auto mb-4 grid place-items-center w-14 h-14 rounded-full bg-primary/10 text-primary">
-                <Film className="w-7 h-7" />
-              </div>
-              <h2 className="font-semibold text-foreground">{t("add.emptyTitle")}</h2>
-              <p className="mt-1 text-sm text-muted-foreground max-w-sm mx-auto">{t("add.emptyDescription")}</p>
+            <div className="py-10 sm:py-14 text-center">
+              <h2 className="font-display text-4xl">{t("add.emptyTitle")}</h2>
+              <p className="mt-2 text-muted-foreground max-w-sm mx-auto">{t("add.emptyDescription")}</p>
               <Button variant="secondary" className="mt-5" onClick={() => router.push(scanHref)} icon={<ScanBarcode />}>
                 {t("add.quickAddBarcode")}
               </Button>

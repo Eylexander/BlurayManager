@@ -54,10 +54,10 @@ export default function RegisterPage() {
   return (
     <>
       <div className="mb-6">
-        <h3 className="text-2xl font-bold text-center">{t("auth.register")}</h3>
+        <h1 className="font-display text-5xl">{t("auth.register")}</h1>
       </div>
 
-      <form onSubmit={handleSubmit} className="space-y-4 sm:space-y-6">
+      <form onSubmit={handleSubmit} className="space-y-5">
         <Input
           label={t("auth.username")}
           id="username"
@@ -113,7 +113,7 @@ export default function RegisterPage() {
         </Button>
       </form>
 
-      <div className="mt-6 text-center">
+      <div className="mt-6">
         <p className="text-sm text-muted-foreground">
           {t("auth.alreadyHaveAccount")}{" "}
           <Link

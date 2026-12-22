@@ -1,14 +1,14 @@
 'use client';
 
 import { useState, useEffect, useCallback } from 'react';
-import { Check, Search, Loader, Film, Info } from 'lucide-react';
+import { Check, Search } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { apiClient } from '@/lib/api-client';
 import { TMDBDetails } from '@/types/tmdb';
 import { Season } from '@/types/bluray';
 import { extractYear } from '@/lib/tmdb-utils';
 import toast from 'react-hot-toast';
-import { Button, Modal, SearchInput } from '@/components/common';
+import { Button, Modal, SearchInput, Loader } from '@/components/common';
 import SeasonGrid from '@/components/bluray/SeasonGrid';
 
 interface SeasonSelectorModalProps {
@@ -139,7 +139,6 @@ export default function SeasonSelectorModal({
     <Modal
       size="xl"
       onClose={onClose}
-      icon={<Film />}
       title={t('bluray.selectSeasons')}
       description={title}
       footer={
@@ -154,8 +153,7 @@ export default function SeasonSelectorModal({
       }
     >
       {detectedSeason && (
-        <div className="mb-4 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-primary/10 text-primary text-xs font-medium">
-          <Film className="w-3.5 h-3.5" />
+        <div className="mb-4 font-semibold text-primary">
           {t('barcode.seasonDetected', { season: detectedSeason })}
         </div>
       )}
@@ -181,10 +179,7 @@ export default function SeasonSelectorModal({
       )}
 
       {loading && !availableSeasons.length ? (
-        <div className="flex flex-col items-center justify-center py-12 text-muted-foreground">
-          <Loader className="w-8 h-8 animate-spin mb-3 text-primary" />
-          {t('common.loading')}
-        </div>
+        <Loader inline />
       ) : availableSeasons.length > 0 ? (
         <>
           <div className="flex items-center justify-between gap-2 mb-3">
@@ -208,8 +203,7 @@ export default function SeasonSelectorModal({
           />
         </>
       ) : (
-        <div className="flex flex-col items-center justify-center py-12 text-center text-muted-foreground">
-          <Info className="w-10 h-10 mb-3 opacity-40" />
+        <div className="py-12 text-center text-muted-foreground">
           {tmdbId ? t('bluray.noSeasonsAvailable') : t('bluray.searchForSeasons')}
         </div>
       )}

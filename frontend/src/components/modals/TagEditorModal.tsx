@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { useTranslations } from 'next-intl';
-import { Check, Info, Palette, Save, Tag as TagIcon, Type } from 'lucide-react';
+import { Check, Info, Palette, Save, Type } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { apiClient } from '@/lib/api-client';
 import { Tag } from '@/types/tag';
@@ -47,7 +47,6 @@ export default function TagEditorModal({ tag, onClose, onSave }: TagEditorModalP
   return (
     <Modal
       onClose={onClose}
-      icon={<TagIcon />}
       title={tag ? t('tags.editTag') : t('tags.createTag')}
       description={tag?.name}
       footer={
@@ -104,7 +103,7 @@ export default function TagEditorModal({ tag, onClose, onSave }: TagEditorModalP
                 className="absolute inset-0 opacity-0 cursor-pointer"
               />
             </label>
-            <span className="ml-1 text-xs font-mono uppercase text-muted-foreground">{form.color}</span>
+            <span className="ml-1 text-xs uppercase text-muted-foreground">{form.color}</span>
           </div>
         </Field>
 

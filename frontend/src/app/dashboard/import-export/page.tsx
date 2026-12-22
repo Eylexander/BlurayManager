@@ -5,7 +5,6 @@ import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
 import {
   AlertTriangle,
-  ArrowDownUp,
   CheckCircle2,
   ChevronDown,
   Copy,
@@ -88,12 +87,12 @@ function countCsvRows(text: string) {
 
 function StatTile({ icon, label, value, tone }: { icon: React.ReactNode; label: string; value: number; tone: string }) {
   return (
-    <div className={`rounded-lg border p-4 ${tone}`}>
+    <div className={`rounded-lg p-4 ${tone}`}>
       <div className="flex items-center gap-2 text-sm font-medium [&_svg]:w-4 [&_svg]:h-4">
         {icon}
         {label}
       </div>
-      <p className="mt-1 text-2xl font-bold tabular-nums">{value}</p>
+      <p className="mt-1 font-display text-5xl tabular-nums">{value}</p>
     </div>
   );
 }
@@ -182,25 +181,20 @@ export default function MigrationPage() {
 
   return (
     <div className="max-w-5xl mx-auto pb-12 space-y-6">
-      <PageHeader icon={<ArrowDownUp />} title={t("importExport.title")} description={t("importExport.subtitle")} />
+      <PageHeader title={t("importExport.title")} description={t("importExport.subtitle")} />
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Export */}
         <section className="card p-5 sm:p-6 flex flex-col">
-          <div className="flex items-start gap-3">
-            <div className="grid place-items-center w-10 h-10 shrink-0 rounded-lg bg-primary/10 text-primary">
-              <Download className="w-5 h-5" />
-            </div>
-            <div>
-              <h2 className="text-lg font-semibold text-foreground">{t("importExport.export")}</h2>
-              <p className="text-sm text-muted-foreground">{t("importExport.exportDescription")}</p>
-            </div>
+          <div>
+            <h2 className="font-display text-3xl">{t("importExport.export")}</h2>
+            <p className="mt-1 text-muted-foreground">{t("importExport.exportDescription")}</p>
           </div>
 
-          <div className="my-5 flex-1 flex items-center gap-4 rounded-lg border border-border bg-muted/40 p-4">
+          <div className="my-5 flex-1 flex items-center gap-4 rounded-lg bg-secondary p-4">
             <FileSpreadsheet className="w-9 h-9 shrink-0 text-primary/70" />
             <div className="min-w-0">
-              <p className="font-mono text-sm text-foreground truncate">
+              <p className="font-semibold text-foreground truncate">
                 bluray-collection-{new Date().toISOString().split("T")[0]}.csv
               </p>
               <p className="text-sm text-muted-foreground">
@@ -223,14 +217,9 @@ export default function MigrationPage() {
 
         {/* Import */}
         <section className="card p-5 sm:p-6 flex flex-col">
-          <div className="flex items-start gap-3">
-            <div className="grid place-items-center w-10 h-10 shrink-0 rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
-              <Upload className="w-5 h-5" />
-            </div>
-            <div>
-              <h2 className="text-lg font-semibold text-foreground">{t("importExport.import")}</h2>
-              <p className="text-sm text-muted-foreground">{t("importExport.importDescription")}</p>
-            </div>
+          <div>
+            <h2 className="font-display text-3xl">{t("importExport.import")}</h2>
+            <p className="mt-1 text-muted-foreground">{t("importExport.importDescription")}</p>
           </div>
 
           <input
@@ -242,8 +231,8 @@ export default function MigrationPage() {
           />
 
           {file ? (
-            <div className="my-5 flex-1 flex items-center gap-4 rounded-lg border border-emerald-500/40 bg-emerald-500/5 p-4">
-              <FileSpreadsheet className="w-9 h-9 shrink-0 text-emerald-600 dark:text-emerald-400" />
+            <div className="my-5 flex-1 flex items-center gap-4 rounded-lg bg-accent p-4">
+              <FileSpreadsheet className="w-9 h-9 shrink-0 text-primary" />
               <div className="min-w-0 flex-1">
                 <p className="text-sm font-medium text-foreground truncate">{file.name}</p>
                 <p className="text-sm text-muted-foreground">
@@ -271,7 +260,7 @@ export default function MigrationPage() {
               className={`my-5 flex-1 min-h-30 flex flex-col items-center justify-center gap-1.5 rounded-lg border-2 border-dashed px-4 py-6 text-center transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring/40 ${
                 dragging
                   ? "border-primary bg-primary/10 text-primary"
-                  : "border-border text-muted-foreground hover:border-primary/50 hover:bg-accent/50"
+                  : "border-input text-muted-foreground hover:border-primary hover:bg-accent"
               }`}
             >
               <Upload className="w-6 h-6" />
@@ -281,7 +270,6 @@ export default function MigrationPage() {
           )}
 
           <Button
-            variant="success"
             onClick={handleImport}
             loading={importing}
             disabled={!file || rowCount === 0}
@@ -296,9 +284,9 @@ export default function MigrationPage() {
 
       {/* Import results */}
       {result && (
-        <section className="card p-5 sm:p-6 animate-in" aria-live="polite">
+        <section className="card p-5 sm:p-6 animate-fade-in" aria-live="polite">
           <div className="flex items-center justify-between gap-3 mb-4">
-            <h2 className="text-lg font-semibold text-foreground">{t("importExport.importResults")}</h2>
+            <h2 className="font-display text-3xl">{t("importExport.importResults")}</h2>
             <Button variant="ghost" size="sm" inline onClick={() => inputRef.current?.click()} icon={<Upload />}>
               {t("importExport.importAnother")}
             </Button>
@@ -309,25 +297,25 @@ export default function MigrationPage() {
               icon={<CheckCircle2 />}
               label={t("importExport.successCount")}
               value={result.success}
-              tone="border-emerald-500/30 bg-emerald-500/5 text-emerald-700 dark:text-emerald-300"
+              tone="bg-primary text-primary-foreground"
             />
             <StatTile
               icon={<Copy />}
               label={t("importExport.skippedCount")}
               value={result.skipped}
-              tone="border-amber-500/30 bg-amber-500/5 text-amber-700 dark:text-amber-300"
+              tone="bg-secondary text-secondary-foreground"
             />
             <StatTile
               icon={<XCircle />}
               label={t("importExport.failedCount")}
               value={result.failed}
-              tone="border-destructive/30 bg-destructive/5 text-destructive"
+              tone="bg-destructive/10 text-destructive"
             />
             <StatTile
               icon={<Tags />}
               label={t("importExport.tagsCreatedCount")}
               value={result.tagsCreated ?? 0}
-              tone="border-primary/30 bg-primary/5 text-primary"
+              tone="bg-secondary text-secondary-foreground"
             />
           </div>
 

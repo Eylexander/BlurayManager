@@ -7,8 +7,8 @@ const variants = {
 } as const;
 
 const sizes = {
-  md: 'w-9 h-9',
-  lg: 'w-10 h-10',
+  md: 'w-10 h-10',
+  lg: 'w-11 h-11',
 } as const;
 
 interface IconButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
@@ -28,7 +28,7 @@ export const IconButton = React.forwardRef<HTMLButtonElement, IconButtonProps>(
       type={type}
       aria-label={label}
       title={label}
-      className={`inline-grid place-items-center ${sizes[size]} shrink-0 rounded-lg transition-colors duration-150 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring/40 disabled:opacity-50 disabled:pointer-events-none [&_svg]:w-[18px] [&_svg]:h-[18px] ${variants[variant]} ${className}`}
+      className={`inline-grid place-items-center ${sizes[size]} shrink-0 rounded-lg transition-colors duration-150 disabled:opacity-50 disabled:pointer-events-none [&_svg]:w-[18px] [&_svg]:h-[18px] ${variants[variant]} ${className}`}
       {...props}
     >
       {children}

@@ -75,7 +75,7 @@ export default function InstallPage() {
 
   if (loading) {
     return (
-      <div className="text-white text-xl text-center">
+      <div className="text-muted-foreground">
         {t("auth.installCheck")}
       </div>
     );
@@ -86,13 +86,13 @@ export default function InstallPage() {
   return (
     <>
       <div className="mb-6">
-        <h3 className="text-2xl font-bold text-center">{t("auth.install")}</h3>
-        <p className="text-sm text-muted-foreground text-center mt-2">
+        <h1 className="font-display text-5xl">{t("auth.install")}</h1>
+        <p className="mt-2 text-muted-foreground">
           {t("auth.installSubtitle")}
         </p>
       </div>
 
-      <form onSubmit={handleSubmit} className="space-y-4 sm:space-y-6">
+      <form onSubmit={handleSubmit} className="space-y-5">
         <Input
           label={t("auth.username")}
           id="username"
@@ -147,7 +147,7 @@ export default function InstallPage() {
         </Button>
       </form>
 
-      <div className="mt-6 text-center text-sm text-muted-foreground">
+      <div className="mt-6 text-sm text-muted-foreground">
         <p>{t("auth.installNotice")}</p>
       </div>
     </>
