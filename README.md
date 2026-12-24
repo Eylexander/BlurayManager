@@ -3,78 +3,49 @@
 [![CI](https://github.com/Eylexander/BlurayManager/actions/workflows/ci.yml/badge.svg)](https://github.com/Eylexander/BlurayManager/actions/workflows/ci.yml)
 [![Docker](https://github.com/Eylexander/BlurayManager/actions/workflows/docker-publish.yml/badge.svg)](https://github.com/Eylexander/BlurayManager/actions/workflows/docker-publish.yml)
 
-A modern web application for managing your personal Bluray collection with a beautiful, Jellyfin-inspired interface. Track movies and TV series, organize with tags, view statistics, and more.
+A self-hosted web app for keeping track of the Blu-rays you own. Movies and TV series stand on a shelf you can browse, with details filled in from TMDB.
 
-![Bluray Library Manager](docs/example.png)
+![Homepage with a shelf of Blu-ray cases above the collection grid](docs/example.png)
 
 ## Features
 
-### Collection Management
-- Add, edit, and organize movies and TV series
-- Automatic metadata fetching from TMDB (The Movie Database)
-- Barcode scanning support for quick item lookup
-- Cover images and backdrop artwork
-- Purchase price and date tracking
-- Custom tagging system for organization
+### Collection
 
-### User System
-- Role-based access control (Admin, Moderator, User, Guest)
-- User registration and authentication with JWT
-- Password reset functionality via email
-- Per-user settings and preferences
+- Add movies and series by title, TMDB ID or IMDb ID. TMDB supplies the poster, backdrop, description, genres and director.
+- Scan the barcode on a case with your camera, or scan several and add them together. Lookups go through UPCitemdb's free tier, which allows 100 a day.
+- Track series season by season. Adding a series you already own only adds the missing seasons.
+- Record purchase price and date, and label titles with your own colored tags.
+- Search by title, or narrow it down with filters such as `director:David Yates year:2011`, `genre:`, `tag:` and `type:`.
+- Import and export the collection as CSV.
+- Set your Jellyfin server's URL to get a button on each title that searches for it there.
 
-### Internationalization
-- Full support for English (en-US) and French (fr-FR)
-- Localized content including movie descriptions and genres
-- User-selectable language preferences
+### Statistics
 
-### Theme Support
-- Light and dark mode
-- Persistent theme preferences per user
-- Beautiful UI inspired by modern media libraries
+The statistics page shows total runtime, money spent, average rating and an estimate of the storage your discs would take up. It also breaks the collection down by genre and tag, and lists your top-rated, oldest and newest titles.
 
-### Statistics & Analytics
-- Collection overview with total count and value
-- Genre distribution charts
-- Purchase trends over time
-- Most tagged items
+### Accounts
 
-### Notifications
-- Real-time notifications for collection updates
-- Email notifications for important events
-- Notification history
+- JWT sign-in with four roles (see [User roles](#user-roles))
+- Password reset by email, if SMTP is configured
+- Theme (light, dark or system) and language saved per user
+- In-app notifications when you add or remove a title
 
-## Tech Stack
+The interface is available in English (en-US) and French (fr-FR), including titles, descriptions and genres.
 
-### Backend
-- **Language**: Go 1.26
-- **Web Framework**: Gin
-- **Database**: MongoDB 7.0
-- **Authentication**: JWT with golang-jwt/jwt
-- **External APIs**: TMDB integration for metadata
+## Tech stack
 
-### Frontend
-- **Framework**: Next.js 15 (App Router)
-- **Language**: TypeScript
-- **Styling**: Tailwind CSS
-- **State Management**: Zustand
-- **Internationalization**: next-intl
-- **Theme Management**: next-themes
-- **Icons**: Lucide React
-- **Charts**: Recharts
-- **Animations**: Framer Motion
-- **Barcode Scanning**: ZXing
-
-### Infrastructure
-- **Containerization**: Docker & Docker Compose
-- **Reverse Proxy**: Nginx
-- **Development**: Hot-reload with volume mounting
+| Part | Built with |
+|------|------------|
+| Backend | Go 1.26, Gin, MongoDB 7.0, golang-jwt |
+| Frontend | Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS 4 |
+| Frontend libraries | Zustand, next-intl, next-themes, Lucide, ZXing (barcode scanning) |
+| Deployment | Docker Compose, with Nginx as the reverse proxy in production |
 
 ## Architecture
 
 ![Architecture](docs/architecture.png)
 
-### Project Structure
+### Project structure
 
 ```
 backend/
@@ -82,8 +53,9 @@ backend/
   ├── controller/   # Business logic layer
   ├── datastore/    # Database abstraction
   ├── models/       # Data models
-  ├── server/       # Server initialization
-  └── services/     # External services (email, etc.)
+  ├── server/       # Routes and server setup
+  ├── services/     # Email
+  └── test/         # Tests
 
 frontend/
   ├── src/
@@ -96,20 +68,21 @@ frontend/
   └── messages/         # i18n translation files
 
 docker/
-  ├── *.Dockerfile         # Container definitions
-  ├── docker-compose.yml   # Development setup
-  └── docker-compose.prod.yml  # Production setup
+  ├── *.Dockerfile               # Container definitions
+  ├── docker-compose.yml         # Development setup
+  ├── docker-compose.prod.yml    # Production setup
+  └── docker-compose.simple.yml  # MongoDB only
 ```
 
-## Getting Started
+## Getting started
 
 ### Prerequisites
 
 - Docker and Docker Compose
-- TMDB API key (get one at https://www.themoviedb.org/settings/api)
-- (Optional) SMTP credentials for email notifications
+- A TMDB API key (get one at https://www.themoviedb.org/settings/api)
+- SMTP credentials, if you want password reset emails
 
-### Quick Start with Docker Compose
+### Quick start with Docker Compose
 
 1. Clone the repository:
 ```bash
@@ -117,7 +90,7 @@ git clone https://github.com/Eylexander/BlurayManager.git
 cd BlurayManager
 ```
 
-2. Create environment file:
+2. Create the environment file:
 ```bash
 # Create .env file in docker root
 cat > ./docker/.env << EOF
@@ -133,34 +106,23 @@ SMTP_FROM_ADDRESS=noreply@example.com
 SMTP_FROM_NAME=Bluray Manager
 EOF
 ```
-```bash
-# Create .env file in frontend root
-cat ./frontend/.env << EOF
-NEXT_PUBLIC_API_URL=http://localhost:8080
-EOF
-```
 
 3. Start the application:
 ```bash
-# Development mode
 cd docker
+
+# Development mode, with hot reload
 docker-compose up -d
 
-# Production mode
+# Production mode, using the published images
 docker-compose -f docker-compose.prod.yml up -d
 ```
 
-4. Access the application:
-- Frontend: http://localhost:3000
-- Backend API: http://localhost:8080
-- Production (with Nginx): http://localhost
+4. Open the setup page and create the first admin user:
+   - Development: http://localhost:3000/auth/install (the API is on http://localhost:8080)
+   - Production: http://localhost/auth/install
 
-5. Create your first admin user:
-Navigate to http://localhost:3000/auth/install for initial setup.
-
-### Building for Production
-
-Use the provided build script:
+### Building the images
 
 ```bash
 # Build both frontend and backend
@@ -172,25 +134,28 @@ Use the provided build script:
 # Build only frontend
 ./build.sh -frontend
 
+# Build the development images
+./build.sh -dev
+
 # Build with no cache
 ./build.sh -nc
 
-# Build and push to registry
+# Build and push to Docker Hub
 ./build.sh -push
 ```
 
 ## Configuration
 
-### Environment Variables
+### Environment variables
 
 #### Backend
 
 | Variable | Description | Required | Default |
 |----------|-------------|----------|---------|
-| `MONGODB_URI` | MongoDB connection string | Yes | - |
+| `MONGODB_URI` | MongoDB connection string | No | `mongodb://localhost:27017` |
 | `DB_NAME` | Database name (`DATABASE_NAME` is still accepted) | No | `bluray_manager` |
 | `JWT_SECRET` | Secret for JWT signing; the server refuses to start without it | Yes | - |
-| `TMDB_API_KEY` | TMDB API key | Yes | - |
+| `TMDB_API_KEY` | TMDB API key; without it you cannot look up titles | Yes | - |
 | `APP_URL` | Public URL of the app, used in password reset links | Recommended | request `Origin` |
 | `CORS_ALLOWED_ORIGINS` | Comma-separated CORS allow-list (not needed behind the reverse proxy) | No | any origin |
 | `PORT` | Server port | No | `8080` |
@@ -198,40 +163,41 @@ Use the provided build script:
 | `SMTP_PORT` | SMTP server port | No | `587` |
 | `SMTP_USER` | SMTP username | No | - |
 | `SMTP_PASSWORD` | SMTP password | No | - |
-| `SMTP_FROM_ADDRESS` | From email address | No | - |
+| `SMTP_FROM_ADDRESS` | From email address | No | `SMTP_USER` |
 | `SMTP_FROM_NAME` | From name | No | `Bluray Manager` |
 
 #### Frontend
 
-The frontend uses environment variables at build time. Configure them in your Docker setup or `.env`:
+Next.js reads this variable at build time. The Docker setups already handle it, so you only need a `frontend/.env` when you run the frontend outside Docker.
 
 | Variable | Description | Default |
 |----------|-------------|---------|
-| `NEXT_PUBLIC_API_URL` | Backend API URL | `http://localhost:8080` |
+| `NEXT_PUBLIC_API_URL` | Backend API URL, e.g. `http://localhost:8080` | same origin as the frontend |
 
-## Continuous Integration
+## Continuous integration
 
 GitHub Actions workflows live in `.github/workflows/`:
 
-- **`ci.yml`**: on pull requests and non-`master` branches: `gofmt`, `go vet`, `go test -race` and `golangci-lint` for the backend; ESLint, `tsc` and a production build for the frontend.
-- **`docker-publish.yml`**: on pushes to `master`: runs CI, then builds and pushes `eylexander/bluray-backend` / `eylexander/bluray-frontend` (`latest` and the commit SHA) for whichever side changed. Requires the `DOCKERHUB_USERNAME` and `DOCKERHUB_TOKEN` repository secrets.
+- `ci.yml` runs on pull requests and non-`master` branches. It runs `gofmt`, `go vet`, `go test -race` and `golangci-lint` on the backend, and ESLint, `tsc`, a translation check and a production build on the frontend. Pull requests also build both Docker images.
+- `docker-publish.yml` runs CI on pushes to `master`, then builds and pushes `eylexander/bluray-backend` / `eylexander/bluray-frontend` (`latest` and the commit SHA) for whichever side changed. It needs the `DOCKERHUB_USERNAME` and `DOCKERHUB_TOKEN` repository secrets.
+- `auto-merge.yml` merges Dependabot's minor and patch updates once CI passes. Major versions wait for a review.
 
 Dependabot keeps Go, npm, Docker and Actions dependencies up to date.
 
-## User Roles
+## User roles
 
 | Role | Permissions |
 |------|-------------|
-| **Admin** | Full access: manage users, all blurays, settings |
-| **Moderator** | Manage all blurays, view users |
-| **User** | Manage own blurays, view collection |
-| **Guest** | Read-only access to collection; the shared guest account cannot change its credentials |
+| Admin | Everything, including users, tags and CSV import/export |
+| Moderator | Add, edit, tag and delete any title |
+| User | Browse the collection and statistics, change their own settings |
+| Guest | Browse the collection; the shared guest account cannot change its credentials |
 
-Public sign-up always creates a **User**; elevated roles are granted by an admin.
+Public sign-up always creates a User. An admin can then grant a higher role.
 
 ## Contributing
 
-Contributions are welcome! Please follow these steps:
+Contributions are welcome:
 
 1. Fork the repository
 2. Create a feature branch (`git checkout -b feature/amazing-feature`)
@@ -239,17 +205,15 @@ Contributions are welcome! Please follow these steps:
 4. Push to the branch (`git push origin feature/amazing-feature`)
 5. Open a Pull Request
 
-### Development Guidelines
+### Development guidelines
 
-- Follow Go conventions for backend code
-- Use TypeScript strict mode for frontend
-- Write meaningful commit messages
-- Add tests for new features
-- Update documentation as needed
+- Format Go code with `gofmt`, and keep TypeScript in strict mode
+- Write commit messages that say what changed
+- Add tests for new features and update the documentation they affect
 
 ## License
 
-This project is open source and available under the [Eclipse Public License 2.0](LICENSE).
+[Eclipse Public License 2.0](LICENSE)
 
 ## Acknowledgments
 
@@ -259,4 +223,4 @@ This project is open source and available under the [Eclipse Public License 2.0]
 
 ## Support
 
-For issues, questions, or contributions, please visit the [GitHub repository](https://github.com/Eylexander/BlurayManager).
+Report bugs and ask questions on the [GitHub repository](https://github.com/Eylexander/BlurayManager).
