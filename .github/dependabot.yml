@@ -1,9 +1,12 @@
 version: 2
+# The cooldown only delays routine updates. Security fixes are never delayed.
 updates:
   - package-ecosystem: gomod
     directory: /backend
     schedule:
       interval: weekly
+    cooldown:
+      default-days: 7
     groups:
       go-deps:
         patterns: ["*"]
@@ -12,6 +15,8 @@ updates:
     directory: /frontend
     schedule:
       interval: weekly
+    cooldown:
+      default-days: 7
     # A dependency joins the first group that matches it, so the lockstep
     # groups come before the catch-all minor/patch group.
     groups:
@@ -32,6 +37,8 @@ updates:
     directory: /docker
     schedule:
       interval: monthly
+    cooldown:
+      default-days: 7
     groups:
       docker-images:
         patterns: ["*"]
@@ -40,6 +47,8 @@ updates:
     directory: /
     schedule:
       interval: monthly
+    cooldown:
+      default-days: 7
     groups:
       github-actions:
         patterns: ["*"]
