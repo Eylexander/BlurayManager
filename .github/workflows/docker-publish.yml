@@ -10,7 +10,11 @@ on:
       - "docker/frontend.Dockerfile"
       - ".github/workflows/docker-publish.yml"
       - ".github/workflows/ci.yml"
+  # Manual runs rebuild without the cache, which picks up system package fixes.
   workflow_dispatch:
+  # Weekly rebuild, off for now. Uncomment to turn it on.
+  # schedule:
+  #   - cron: "17 4 * * 1"
 
 concurrency:
   group: docker-publish
@@ -43,7 +47,7 @@ jobs:
 
   backend:
     needs: [ci, changes]
-    if: needs.changes.outputs.backend == 'true' || github.event_name == 'workflow_dispatch'
+    if: needs.changes.outputs.backend == 'true' || github.event_name != 'push'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -63,6 +67,7 @@ jobs:
           context: ./backend
           file: ./docker/backend.Dockerfile
           push: true
+          no-cache: ${{ github.event_name != 'push' }}
           tags: |
             eylexander/bluray-backend:latest
             eylexander/bluray-backend:${{ github.sha }}
@@ -71,7 +76,7 @@ jobs:
 
   frontend:
     needs: [ci, changes]
-    if: needs.changes.outputs.frontend == 'true' || github.event_name == 'workflow_dispatch'
+    if: needs.changes.outputs.frontend == 'true' || github.event_name != 'push'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -91,6 +96,7 @@ jobs:
           context: ./frontend
           file: ./docker/frontend.Dockerfile
           push: true
+          no-cache: ${{ github.event_name != 'push' }}
           tags: |
             eylexander/bluray-frontend:latest
             eylexander/bluray-frontend:${{ github.sha }}
